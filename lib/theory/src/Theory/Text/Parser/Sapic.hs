@@ -220,9 +220,9 @@ matchBoundMSRVariables vars = go (S.fromList vars)
   where
     extend bound vs = S.union bound (S.fromList $ map toLVar vs)
     go _ p@(ProcessNull _) = p
-    -- Called bodies were classified in their definitions, before substitution.
-    -- Closed bodies are expanded hygienically, so the caller's binders can
-    -- only reach them through arguments.
+    -- The parser already classified the premises in the process definition.
+    -- Checking them again here could turn a local premise binder in an open
+    -- definition into a match against a variable in the caller.
     go _ p@(ProcessAction ProcessCall{} _ _) = p
     go bound (ProcessAction ac ann rest) =
       let ac' = case ac of

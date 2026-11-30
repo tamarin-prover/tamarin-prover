@@ -139,21 +139,7 @@ typeProcess :: (GoodAnnotation a, MonadThrow m, MonadCatch m, Show a, Typeable a
 typeProcess p = do
     typed <- traverseProcess fNull fAct fComb gAct gComb p
     finalTypes <- gets (.vars)
-    -- Later constraints can refine variables in already reconstructed nodes.
-    -- Use final types throughout process terms, binders and locations, including
-    -- keys introduced by later report expansion. Leave quantified formulas alone.
-    let finalVar v = SapicLVar (slvar v) $ Map.findWithDefault (stype v) (slvar v) finalTypes
-        finalTerm = fmap $ fmap finalVar
-        finalAnn = mapProcessParsedAnnotation $ \ann ->
-            ann { location = fmap finalTerm (location ann) }
-        finalProcess (ProcessNull ann) = ProcessNull (finalAnn ann)
-        finalProcess (ProcessAction ac ann r) =
-            ProcessAction (mapTermsAction finalTerm id finalVar ac)
-                (finalAnn ann) (finalProcess r)
-        finalProcess (ProcessComb c ann l r) =
-            ProcessComb (mapTermsComb finalTerm id finalVar c)
-                (finalAnn ann) (finalProcess l) (finalProcess r)
-    return $ finalProcess typed
+    return $ applyInferredTypes finalTypes typed
      where
         -- fNull/fAcc/fComb collect variables that are bound when going downwards
         fNull ann  = return (ProcessNull ann)
@@ -195,6 +181,26 @@ typeProcess p = do
                 Nothing ->
                   modify' (\s -> s { vars = Map.insert (slvar v) (stype v) te.vars })
         handleEx p' wferror = throwM $ ProcessNotWellformed wferror (Just p')
+
+-- | Copy the inferred variable types to terms, binders and locations in the
+-- process just typed. If a variable is absent from the typing environment,
+-- keep its existing annotation.
+-- For example, in @out(f(s)); P@ we type the subprocess @P@ first. If @P@
+-- uses @s@ as a location and the argument of @f@ gives @s@ a more specific
+-- type, the location needs that type too.
+applyInferredTypes :: GoodAnnotation a => Map.Map LVar SapicType -> Process a SapicLVar -> Process a SapicLVar
+applyInferredTypes types = go
+  where
+    typedVar v = SapicLVar (slvar v) $ Map.findWithDefault (stype v) (slvar v) types
+    typedTerm = fmap $ fmap typedVar
+    typedAnn = mapProcessParsedAnnotation $ \ann ->
+        ann { location = fmap typedTerm (location ann) }
+    -- Keep the annotations in formulas because their variables can be quantified.
+    go (ProcessNull ann) = ProcessNull (typedAnn ann)
+    go (ProcessAction ac ann r) =
+        ProcessAction (mapTermsAction typedTerm id typedVar ac) (typedAnn ann) (go r)
+    go (ProcessComb c ann l r) =
+        ProcessComb (mapTermsComb typedTerm id typedVar c) (typedAnn ann) (go l) (go r)
 
 toSapicLVar :: LVar -> SapicLVar
 toSapicLVar v = SapicLVar v Nothing
@@ -261,12 +267,15 @@ typeTheoryEnv th = do
 typeTheory :: (MonadThrow m, MonadCatch m) => OpenTheory -> m OpenTheory
 typeTheory th = fst <$> typeTheoryEnv th
 
--- | Pattern parameters stand for syntax rather than values. Typing their
--- definition as a function renames the formal and its pattern binder apart.
--- Export the parser's already instantiated bodies for these calls instead.
--- Open definitions also need their caller's bindings: inferring parameters
--- for the definition alone leaves its original zero-argument calls invalid.
--- This preparation is only for export; MSR translation keeps its call nodes.
+-- | MSR translation uses the process body with the arguments already
+-- substituted by the parser. Export can print a process definition and its
+-- calls separately. For @let P(pat_x) = in(pat_x)@, the call @P('a')@ should
+-- read only @'a'@. If typing renames the input variable independently of the
+-- parameter, the input accepts any message.
+-- A definition written as @let P = ...@ can also use a variable from the
+-- caller. Typing the definition alone can add a parameter to @P@ even though
+-- its calls have no arguments. In both cases we drop the 'ProcessCall' node,
+-- keep the typed body beneath it and omit the separate definition from the export.
 typeTheoryForExport :: (MonadThrow m, MonadCatch m) => OpenTheory -> m OpenTheory
 typeTheoryForExport th = do
     -- Check declarations before discarding them: their annotations can still

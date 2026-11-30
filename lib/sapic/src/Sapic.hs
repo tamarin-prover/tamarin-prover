@@ -124,8 +124,8 @@ checkReservedNames th th1 p generated restrictions =
         ++ map ("fact",) facts
         ++ concat [ruleNames ru ++ concatMap ruleNames variants
                   | OpenProtoRule ru variants <- theoryRules th]
-    -- th1 adds a restriction for each conditional and embedded restriction of
-    -- the generated rules, guarded by an action named like the restriction.
+    -- Adding the generated rules to th1 turns their embedded restrictions into
+    -- named restrictions. Each has a guard action with the same name.
     restrictedActions = concatMap (formulaActions . (._rstrFormula)) restrictions
                      ++ filter (`S.notMember` userRestrictions) (map (._rstrName) $ theoryRestrictions th1)
     userRestrictions = S.fromList $ map (._rstrName) $ theoryRestrictions th

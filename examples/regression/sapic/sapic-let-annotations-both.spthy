@@ -1,8 +1,8 @@
 theory SapicLetAnnotationsBoth
 begin
 
-// The annotation must reach both pattern occurrences and the output.
-// Counting all three occurrences also checks propagation to untyped siblings.
+// Both occurrences of x in the pattern already have type alpha.
+// The output must give x that type too.
 process: in(y); let <x:alpha,x:alpha> = y in out(x)
 
 end

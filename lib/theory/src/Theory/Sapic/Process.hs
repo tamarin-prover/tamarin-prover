@@ -521,10 +521,10 @@ expandProcessCall parameters reserved original proc =
       (dom subst ++ varsRange subst ++ procVars)
     freshening used ann bound = do
       let generated = fromList $ map toLVar $ generatedBinders $ getProcessParsedAnnotation ann
-          -- Reallocate binders that an argument would capture, binders of a
-          -- scope renamed apart from the caller, and generated binders that
-          -- collide with the caller. Other user rebinding in an open body is
-          -- preserved for validation.
+          -- Rename a local binder if it would capture a free variable in an argument.
+          -- Also rename binders of definitions with a parameter list if they clash
+          -- with the caller, and generated binders if their name is already in use.
+          -- Leave other rebinding in an open definition for validation.
           -- Pattern parameters are replaced by the argument itself; renaming
           -- them here would remove them from the substitution's domain.
           captures = Data.List.filter (\v -> not (patternParameter v) &&

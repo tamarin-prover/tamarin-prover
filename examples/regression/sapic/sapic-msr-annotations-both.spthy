@@ -1,8 +1,8 @@
 theory SapicMsrAnnotationsBoth
 begin
 
-// The annotation must reach both pattern occurrences and the output.
-// Counting all three occurrences also checks propagation to untyped siblings.
+// Both occurrences of x in the premise already have type alpha.
+// The output must give x that type too.
 process: [In(<x:alpha,x:alpha>)] --> [Out(x)]
 
 end
