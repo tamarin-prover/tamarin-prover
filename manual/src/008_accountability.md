@@ -175,7 +175,7 @@ Intuition for the remaining lemmas is obtained by simply switching the roles of 
 
 `acc_leak_employees_min`
 
-: If a pair of employees leak data, there does not exist a prober subset of them that also leads to a leak.
+: If a pair of employees leak data, there does not exist a proper subset of them that also leads to a leak.
 
 `acc_leak_employees_uniq`
 
