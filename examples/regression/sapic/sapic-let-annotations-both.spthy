@@ -1,0 +1,8 @@
+theory SapicLetAnnotationsBoth
+begin
+
+// Both occurrences of x in the pattern already have type alpha.
+// The output must give x that type too.
+process: in(y); let <x:alpha,x:alpha> = y in out(x)
+
+end
