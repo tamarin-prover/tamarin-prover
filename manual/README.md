@@ -55,6 +55,9 @@ root on macOS, build and open it with:
 
     make -C manual && open manual/book/001_introduction.html
 
+The sidebar links to the published PDF for the corresponding branch. To build
+both formats with a relative link to the local PDF, run `make pdf all`.
+
 The HTML theme lives in `templates/template.html`, `book/book.css`, and
 `book/book.js`. It follows the Tamarin website's colors, top bar and Figtree
 typography, with a desktop chapter sidebar and a collapsible mobile menu.

@@ -16,8 +16,15 @@ TMP = $(subst src,tmp,$(SRC))
 MANUAL_BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 CABAL = $(wildcard ../tamarin-prover.cabal)
 TAMARIN_VERSION ?= $(if $(CABAL),$(shell sed -n 's/^version: *//p' $(CABAL)))
-EDITION := $(if $(filter master,$(MANUAL_BRANCH)),master-$(TAMARIN_VERSION),develop)
+PUBLISHED_BRANCH := $(if $(filter master,$(MANUAL_BRANCH)),master,develop)
+EDITION := $(PUBLISHED_BRANCH)$(if $(filter master,$(PUBLISHED_BRANCH)),-$(TAMARIN_VERSION))
 HTML_BUILD := tmp/html/$(EDITION)
+PDF_PATH := tex/tamarin-manual.pdf
+PDF_URL := https://tamarin-prover.com/manual/$(PUBLISHED_BRANCH)/$(PDF_PATH)
+ifneq ($(filter pdf,$(MAKECMDGOALS)),)
+HTML_BUILD := $(HTML_BUILD)/with-pdf
+PDF_URL := ../$(PDF_PATH)
+endif
 HTML_PAGES := $(patsubst book/%,$(HTML_BUILD)/%,$(OBJ))
 
 all: $(OBJ)
@@ -27,7 +34,7 @@ tmp/%.md: src/%.md ./filter.py grammar/grammar.ebnf
 
 $(HTML_BUILD)/navigation.stamp: $(SRC) ./chapters.py
 	@mkdir -p $(@D)
-	./chapters.py $(@D) "$(MANUAL_BRANCH)" "$(TAMARIN_VERSION)" \
+	./chapters.py $(@D) "$(PUBLISHED_BRANCH)" "$(TAMARIN_VERSION)" \
 	  --pages $(SRC) --chapters $(CHAPTERS)
 	touch $@
 
@@ -35,6 +42,7 @@ $(HTML_BUILD)/navigation.stamp: $(SRC) ./chapters.py
 # which older versions such as the one used for deployment do not support.
 $(HTML_PAGES): $(HTML_BUILD)/%.html: tmp/%.md $(HTML_BUILD)/navigation.stamp $(TEMPLATE_HTML) latex_macros
 	$(PANDOC) --mathml \
+	  --variable=pdf-url="$(PDF_URL)" \
 	  --metadata-file=$(HTML_BUILD)/$*.json \
 	  --template $(TEMPLATE_HTML) -s -f $(IFORMAT) \
 	  --citeproc \
