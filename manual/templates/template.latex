@@ -185,6 +185,7 @@ $if(verbatim-in-note)$
 $endif$
 $if(tables)$
 \usepackage{longtable,booktabs}
+\newcounter{none} % Pandoc uses this counter for uncaptioned tables.
 $endif$
 $if(graphics)$
 \usepackage{graphicx}
