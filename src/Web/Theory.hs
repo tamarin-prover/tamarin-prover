@@ -71,6 +71,7 @@ import System.Process hiding (system)
 import Logic.Connectives
 import Theory hiding (lPlaintext)
 import Theory.Text.Pretty
+import Theory.Constraint.System.JSON (goalGraphTarget)
 import ClosedTheory (prettyClosedProtoRule)
 import TheoryObject (theoryMacros, prettyTactic, diffTheoryMacros, diffTheorySideRules, DiffLemma (..))
 
@@ -89,14 +90,7 @@ applyMethodAtPath :: ClosedTheory -> String -> ProofPath
                   -> Maybe ClosedTheory
 applyMethodAtPath thy lemmaName proofPath prover i = do
     lemma <- lookupLemma lemmaName thy
-    subProof <- lemma._lProof `atPath` proofPath
-    let ctxt  = getProofContext lemma thy
-        sys   = psInfo (root subProof)
-        heuristic = selectHeuristic prover ctxt
-        ranking = useHeuristic heuristic (length proofPath)
-        tactic = selectTactic prover ctxt
-    methods <- map fst . rankProofMethods ranking tactic ctxt <$> sys
-    method <- if length methods >= i then Just (methods !! (i-1)) else Nothing
+    method <- nthProofMethodAtPath (getProofContext lemma thy) lemma proofPath prover i
     applyProverAtPath thy lemmaName proofPath (oneStepProver method)
 
 applyMethodAtPathDiff :: ClosedDiffTheory -> Side -> String -> ProofPath
@@ -105,21 +99,24 @@ applyMethodAtPathDiff :: ClosedDiffTheory -> Side -> String -> ProofPath
                       -> Maybe ClosedDiffTheory
 applyMethodAtPathDiff thy s lemmaName proofPath prover i = do
     lemma <- lookupLemmaDiff s lemmaName thy
+    method <- nthProofMethodAtPath (getProofContextDiff s lemma thy) lemma proofPath prover i
+    applyProverAtPathDiff thy s lemmaName proofPath (oneStepProver method)
+
+-- | The @i@-th (1-based) proof method offered at @proofPath@ in the lemma's
+-- proof. Shared by trace lemmas and the per-side lemmas of diff theories so
+-- that both apply a GUI-selected method in exactly the same way: the new
+-- children are labelled by 'oneStepProver', which only marks a child as
+-- finished (e.g. UNFINISHABLE) after checking it.
+nthProofMethodAtPath :: ProofContext -> Lemma IncrementalProof -> ProofPath
+                     -> AutoProver -> Int -> Maybe ProofMethod
+nthProofMethodAtPath ctxt lemma proofPath prover i = do
     subProof <- lemma._lProof `atPath` proofPath
-    let ctxt  = getProofContextDiff s lemma thy
-        sys   = psInfo (root subProof)
-        heuristic = selectHeuristic prover ctxt
-        ranking = useHeuristic heuristic (length proofPath)
-        tactic = selectTactic prover ctxt
-    methods <- map fst . rankProofMethods ranking tactic ctxt <$> sys
-    method <- if length methods >= i then Just (methods !! (i-1)) else Nothing
-    applyProverAtPathDiff thy s lemmaName proofPath
-      (oneStepProver method                                       `mappend`
-       replaceSorryProver (oneStepProver Simplify)                `mappend`
-       replaceSorryProver contradictionProver                     `mappend`
-       replaceSorryProver (oneStepProver (Finished Unfinishable)) `mappend`
-       replaceSorryProver (oneStepProver (Finished Solved))
-      )
+    sys <- psInfo (root subProof)
+    let ranking = useHeuristic (selectHeuristic prover ctxt) (length proofPath)
+        tactic  = selectTactic prover ctxt
+        methods = map fst $ rankProofMethods ranking tactic ctxt sys
+    guard (i >= 1)
+    listToMaybe (drop (i-1) methods)
 
 applyDiffMethodAtPath :: ClosedDiffTheory -> String -> ProofPath
                       -> AutoProver             -- ^ How to extract/order the proof methods.
@@ -213,7 +210,18 @@ linkToPath :: HtmlDocument d
            -> [String]    -- ^ Additional class
            -> d           -- ^ Document that carries the link.
            -> d
-linkToPath renderUrl route cls = withTag "a" [("class", classes), ("href", linkPath)]
+linkToPath renderUrl route cls = linkToPathWith renderUrl route cls []
+
+-- | Create a link to a given theory path, with additional attributes.
+linkToPathWith :: HtmlDocument d
+               => RenderUrl          -- ^ Url rendering function.
+               -> Route WebUI        -- ^ Route that should be linked.
+               -> [String]           -- ^ Additional class
+               -> [(String, String)] -- ^ Additional attributes
+               -> d                  -- ^ Document that carries the link.
+               -> d
+linkToPathWith renderUrl route cls attrs =
+    withTag "a" ([("class", classes), ("href", linkPath)] ++ attrs)
   where
     classes = unwords $ "internal-link" : cls
     linkPath = T.unpack $ renderUrl route
@@ -523,6 +531,14 @@ noProofMethodsSnippet ctxt sys = withTag "h3" [] $ text $
       Just (Contradictory _)  -> "Constraint System is Contradictory"
       Nothing                -> "No applicable proof methods"
 
+-- | The @data-goal@ attribute of a proof method link: the id of the graph
+-- element that the method's goal refers to (see 'goalGraphTarget'). The
+-- interactive graph highlights these elements, and clicking one clicks the
+-- link (see @frontend/src/wcs/dynamicwrapper.ts@).
+graphGoalAttr :: System -> ProofMethod -> [(String, String)]
+graphGoalAttr sys (SolveGoal goal) = [ ("data-goal", target) | Just target <- [goalGraphTarget sys goal] ]
+graphGoalAttr _ _ = []
+
 -- | A snippet that explains a sub-proof by displaying its proof state, the
 -- open-goals, and the new cases.
 subProofSnippet :: HtmlDocument d
@@ -557,7 +573,7 @@ subProofSnippet renderUrl renderImgUrl tidx ti lemma proofPath ctxt prf =
         pms ->
           [ withTag "h3" [] (text "Applicable Proof Methods:" <->
                              comment_ (goalRankingName ranking))
-          , preformatted (Just "methods") (numbered' $ zipWith prettyPM [1..] pms)
+          , preformatted (Just "methods") (numbered' $ zipWith (prettyPM sys) [1..] pms)
           , autoProverLinks 'a' ""         emptyDoc      0
           , autoProverLinks 'b' "bounded-" boundDesc bound ] ++
           [ autoProverLinks 'o' "oracle-"  oracleDesc    0
@@ -604,10 +620,10 @@ subProofSnippet renderUrl renderImgUrl tidx ti lemma proofPath ctxt prf =
       , nameSuffix
       ]
 
-    prettyPM i (m, (_cases, expl)) =
-      linkToPath renderUrl
+    prettyPM sys i (m, (_cases, expl)) =
+      linkToPathWith renderUrl
         (TheoryPathMR tidx (TheoryMethod lemma proofPath i))
-        ["proof-method"] (prettyProofMethod m)
+        ["proof-method"] (graphGoalAttr sys m) (prettyProofMethod m)
       <-> (if null expl then emptyDoc else lineComment_ expl)
 
     nCases                  = show $ M.size $ children prf

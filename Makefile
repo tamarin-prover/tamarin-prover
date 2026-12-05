@@ -16,9 +16,7 @@ default: build
 .PHONY: frontend
 frontend:
 	cd frontend && npm install && npm run build
-	cp frontend/dist/intdot-graph.es.js data/js/
-	cp frontend/dist/intdot-staticgraph.es.js data/js/
-	cp frontend/dist/intdot-dynamicgraph.es.js data/js/
+	cp frontend/dist/intdot-*.js data/js/
 	cp frontend/dist/intdot-style.css data/css/
 
 # Build Tamarin via stack, multi-threaded
@@ -510,6 +508,11 @@ COMMON_REGRESSION_CASE_STUDIES+=soundness-sapic-progress-let.spthy soundness-sap
 COMMON_REGRESSION_CASE_STUDIES+=soundness-sapic-channel-alias.spthy soundness-sapic-channel-embedded.spthy soundness-sapic-channel-pattern.spthy
 # SAPIC state cells
 COMMON_REGRESSION_CASE_STUDIES+=soundness-sapic-state-phases.spthy soundness-sapic-state-parallel-independent.spthy soundness-sapic-state-parallel-boundaries.spthy soundness-sapic-state-overwrite.spthy soundness-sapic-state-repeated-insert.spthy soundness-sapic-unlocked-lookup.spthy soundness-sapic-state-alias.spthy soundness-sapic-state-delete.spthy soundness-sapic-state-double-insert.spthy soundness-sapic-state-equivalent-key.spthy soundness-sapic-state-supported.spthy
+# SAPIC binder scopes, process calls and embedded rules
+COMMON_REGRESSION_CASE_STUDIES+=soundness-sapic-pattern-parameter.spthy
+COMMON_REGRESSION_CASE_STUDIES+=soundness-sapic-pattern-export.spthy
+COMMON_REGRESSION_CASE_STUDIES+=sapic-open-process-export.spthy sapic-inline-export-locations.spthy
+COMMON_REGRESSION_CASE_STUDIES+=sapic-inferred-lock-types.spthy sapic-inferred-location-types.spthy sapic-else-binding-scope.spthy sapic-msr-call-binding-reuse.spthy soundness-sapic-binder-scope.spthy soundness-sapic-process-call-capture.spthy sapic-process-call-caller-scope.spthy sapic-nested-call-caller-scope.spthy sapic-process-call-location-scope.spthy sapic-embedded-msr-binding.spthy
 COMMON_REGRESSION_CASE_STUDIES+=sapic-lookup-destructor-progress.spthy
 FAST_REGRESSION_CASE_STUDIES+=$(COMMON_REGRESSION_CASE_STUDIES)
 FAST_REGRESSION_TARGETS=$(subst .spthy,_analyzed.spthy,$(addprefix case-studies$(SUBDIR)regression/trace/,$(FAST_REGRESSION_CASE_STUDIES)))

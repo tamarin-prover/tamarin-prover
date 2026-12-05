@@ -1,0 +1,8 @@
+theory SapicMsrAnnotationsBoth
+begin
+
+// Both occurrences of x in the premise already have type alpha.
+// The output must give x that type too.
+process: [In(<x:alpha,x:alpha>)] --> [Out(x)]
+
+end

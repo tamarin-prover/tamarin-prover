@@ -55,6 +55,8 @@ rule A_1_send:
 
 // Role B receives first message
 rule B_1_receive:
+  let pkB = pk(ltkB)
+  in
   [ St_B_1(B, ~id, ltkB, pkA, A)
   , In(aenc{A, na}pkB)
   ]

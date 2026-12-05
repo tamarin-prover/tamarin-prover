@@ -44,6 +44,9 @@ export class TamarinGraphBuildContext {
 
     abbrevMap: Record<number, Set<string>>; // abbreviation index -> list of node name
 
+    // port name -> index of its field in the record label of its node
+    portFieldMap: Map<string, number> = new Map();
+
     // Node IDs that appear as the source of at least one edge. Populated by
     // TamarinGraph before node construction so compact nodes can check it.
     nodesWithOutgoingEdges: Set<string> = new Set();
@@ -105,6 +108,23 @@ export class TamarinGraphBuildContext {
             console.warn(jgnId, " not found");
         }
         return n;
+    }
+
+    // Like nodeLocation, for ids that need not be drawn, e.g. at hidden nodes.
+    findNodeLocation(jgnId: string): NodeLocation | undefined {
+        return this.nodeLocationMap[jgnId];
+    }
+
+    recordPortFields(ports: (string | undefined)[]) {
+        ports.forEach((port, field) => {
+            if (port !== undefined) {
+                this.portFieldMap.set(port, field);
+            }
+        });
+    }
+
+    portField(port: string): number | undefined {
+        return this.portFieldMap.get(port);
     }
 
     recordAbbrev(abbrevIdx: number, nodeName: string) {
@@ -291,6 +311,7 @@ export class TamarinGraphRectBoxNode extends TamarinGraphNode {
                 this.middleRow(this.jgNode.jgnMetadata.jgnActs), // middle row (actions)
                 this.factsToTblRow(this.jgNode.jgnMetadata.jgnConcs) // bottom row (conclusions)
             ]);
+            this.ctx.recordPortFields(tbl.ports());
 
             return tbl.dot();
         }
@@ -324,6 +345,18 @@ export class TamarinGraphFreshNode extends TamarinGraphRectBoxNode {
 export class TamarinGraphIntruderL0Node extends TamarinGraphRectBoxNode {
     constructor(jgNode: JSONGraphNode, ctx: TamarinGraphBuildContext) {
         super(jgNode, ctx);
+    }
+}
+
+// Give actions sharing a timepoint separate, clickable record fields.
+class TamarinGraphActionRecordNode extends TamarinGraphRectBoxNode {
+    label(): string {
+        const label = new DotNodeLabelContainer([
+            this.factsToTblRow(this.jgNode.jgnMetadata!.jgnActs),
+            new DotNodeLabelCell(this.jgNode.jgnId, this.middleRowPort)
+        ]);
+        this.ctx.recordPortFields(label.ports());
+        return label.dot();
     }
 }
 
@@ -584,8 +617,14 @@ function createTamarinGraphNode(
             return new TamarinGraphMissingNode(jgNode, ctx, false);
         case "missingNodePrem":
             return new TamarinGraphMissingNode(jgNode, ctx, true);
-        case "unsolvedActionAtom":
+        case "unsolvedActionAtom": {
+            const actions = jgNode.jgnMetadata?.jgnActs ?? [];
+            // Older JSON graphs use the same "action" id for every action.
+            if (actions.length > 1 && new Set(actions.map(f => f.jgnFactId)).size === actions.length) {
+                return new TamarinGraphActionRecordNode(jgNode, ctx);
+            }
             return new TamarinGraphUnsolvedActionNode(jgNode, ctx);
+        }
         case "isFreshRule":
             return new TamarinGraphFreshNode(jgNode, ctx);
         case "lastAtom":
