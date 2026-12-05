@@ -11,11 +11,6 @@ MASTER_BRANCH="master"
 DEVELOP_BRANCH="develop"
 TARGET_BRANCH="gh-pages"
 
-function doCompile {
-    make
-    make pdf
-}
-
 if [ "$BRANCH" != "$MASTER_BRANCH" && "$BRANCH" != "$DEVELOP_BRANCH" ]; then
     echo "Please use this script on branch '$MASTER_BRANCH' or '$DEVELOP_BRANCH' only. You seem to be on '$BRANCH'."
     exit 0
@@ -41,7 +36,7 @@ git -C $CHECKOUT checkout $TARGET_BRANCH || git -C $CHECKOUT checkout --orphan $
 rm -rf $CHECKOUT/$BRANCH || exit 0
 mkdir -p $CHECKOUT/$BRANCH/tex
 cd manual
-doCompile
+make pdf all
 for x in book code code_ERRORexamples code_ObsEquiv images
 do
     cp -r $x $CHECKOUT/$BRANCH
