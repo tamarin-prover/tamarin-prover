@@ -71,7 +71,7 @@ builds are labelled as the development branch and link each page to its
 counterpart in the manual for the latest release. To preview the release
 labelling on another branch, run:
 
-    rm -f tmp/navigation.stamp && make MANUAL_BRANCH=master
+    make MANUAL_BRANCH=master
 
 `index.html` is deployed as https://tamarin-prover.com/manual/ and redirects to
 the website's documentation page, which links both versions of the manual.

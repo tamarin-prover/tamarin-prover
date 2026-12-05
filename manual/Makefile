@@ -16,27 +16,37 @@ TMP = $(subst src,tmp,$(SRC))
 MANUAL_BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 CABAL = $(wildcard ../tamarin-prover.cabal)
 TAMARIN_VERSION ?= $(if $(CABAL),$(shell sed -n 's/^version: *//p' $(CABAL)))
+EDITION := $(if $(filter master,$(MANUAL_BRANCH)),master-$(TAMARIN_VERSION),develop)
+HTML_BUILD := tmp/html/$(EDITION)
+HTML_PAGES := $(patsubst book/%,$(HTML_BUILD)/%,$(OBJ))
 
 all: $(OBJ)
 
 tmp/%.md: src/%.md ./filter.py grammar/grammar.ebnf
 	./filter.py $< $@
 
-tmp/navigation.stamp: $(SRC) ./chapters.py $(CABAL)
-	./chapters.py tmp "$(MANUAL_BRANCH)" "$(TAMARIN_VERSION)" \
+$(HTML_BUILD)/navigation.stamp: $(SRC) ./chapters.py
+	@mkdir -p $(@D)
+	./chapters.py $(@D) "$(MANUAL_BRANCH)" "$(TAMARIN_VERSION)" \
 	  --pages $(SRC) --chapters $(CHAPTERS)
 	touch $@
 
 # --mathml is deprecated from pandoc 3.11 in favour of --math-method=mathml,
 # which older versions such as the one used for deployment do not support.
-book/%.html: tmp/%.md tmp/navigation.stamp $(TEMPLATE_HTML) latex_macros
+$(HTML_PAGES): $(HTML_BUILD)/%.html: tmp/%.md $(HTML_BUILD)/navigation.stamp $(TEMPLATE_HTML) latex_macros
 	$(PANDOC) --mathml \
-	  --metadata-file=tmp/$*.json \
+	  --metadata-file=$(HTML_BUILD)/$*.json \
 	  --template $(TEMPLATE_HTML) -s -f $(IFORMAT) \
 	  --citeproc \
 	  --bibliography=src/manual.bib \
 	  -t html $(FLAGS) -o $@ $<
 
+# Publish the requested edition even when switching back to a cached build.
+.PHONY: FORCE
+FORCE:
+
+book/%.html: $(HTML_BUILD)/%.html FORCE
+	@cmp -s $< $@ || cp $< $@
 
 pdf:	$(TMP) $(TEMPLATE_LATEX) latex_macros
 	sed 's,[0-9]*_.*.html#,#,' < $(TMP) > tex/all.md
@@ -61,4 +71,5 @@ grammar/grammar.ebnf: ../tree-sitter/tree-sitter-spthy/grammar.js
 	cd grammar && node generate-ebnf.js ../../tree-sitter/tree-sitter-spthy/grammar.js > grammar.ebnf
 
 clean:
+	-rm -rf tmp/html
 	-rm -f book/*.html tex/*.pdf tmp/*.md tmp/*.json tmp/navigation.stamp grammar/grammar.ebnf
