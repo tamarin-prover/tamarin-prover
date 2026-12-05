@@ -9,7 +9,7 @@ jobs:
       - run: echo "Branch ${{ github.ref }}, repository ${{ github.repository }}."
 
       - name: Check out repository code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - name: Installation of dependencies
         run: |
@@ -100,7 +100,7 @@ jobs:
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
