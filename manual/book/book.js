@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function setMenuOpen(open) {
         document.body.classList.toggle('nav-open', open);
         toggle.setAttribute('aria-expanded', String(open));
+        page.inert = open;
     }
     toggle.addEventListener('click', function () {
         setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
@@ -38,6 +39,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     toc.addEventListener('click', function (event) {
         if (event.target.closest('a')) setMenuOpen(false);
+    });
+    document.querySelector('.skip-link').addEventListener('click', function () {
+        setMenuOpen(false);
     });
     mobile.addEventListener('change', function () { setMenuOpen(false); });
 
