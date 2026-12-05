@@ -120,6 +120,9 @@ export class DynamicGraphWrapper extends HTMLElement {
                     goals: [...listedGoals().values()].map(listed => listed.goal),
                 });
                 break;
+            case "graph-method-shortcut":
+                document.querySelectorAll<HTMLElement>(PROOF_METHOD_LINK_SELECTOR).item(message.method - 1)?.click();
+                break;
             case "graph-goal-clicked":
                 // exactly as if the user clicked the proof method in the list
                 listedGoals().get(message.goal)?.link.click();

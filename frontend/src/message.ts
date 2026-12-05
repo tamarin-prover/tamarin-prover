@@ -10,13 +10,15 @@
  *   graph                                    GUI page
  *     ── graph-goals-request ─────────────▶
  *     ◀──────────── graph-goals [goals] ───    the listed goals
- *     ── graph-goal-clicked id ───────────▶    clicks that method's link
+ *     ── graph-goal-clicked id ───────────▶    clicks that goal's link
+ *     ── graph-method-shortcut number ────▶    clicks the numbered method
  */
 // The proof path distinguishes successive documents in the same pop-out window.
 export type GraphGoalMessage = (
     | { type: "graph-goals-request" }
     | { type: "graph-goals", goals: ListedGoal[] }
     | { type: "graph-goal-clicked", goal: string }
+    | { type: "graph-method-shortcut", method: number }
 ) & { graphPath: string };
 
 /** A goal of a listed proof method */
@@ -28,7 +30,7 @@ export interface ListedGoal {
 }
 
 const GRAPH_GOAL_MESSAGE_TYPES: ReadonlySet<string> =
-    new Set<GraphGoalMessage["type"]>(["graph-goals-request", "graph-goals", "graph-goal-clicked"]);
+    new Set<GraphGoalMessage["type"]>(["graph-goals-request", "graph-goals", "graph-goal-clicked", "graph-method-shortcut"]);
 
 /** Send `message` to `target`, which must be served from the same origin. */
 export function postGraphGoalMessage(target: Window, message: GraphGoalMessage): void {

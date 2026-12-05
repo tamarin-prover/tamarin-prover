@@ -244,14 +244,29 @@ export class DotGraphViz extends HTMLElement {
   disconnectedCallback() {
     this.resizeObserver?.disconnect();
     window.removeEventListener("message", this.handleHostMessage);
+    window.removeEventListener("keydown", this.handleMethodShortcut);
   }
 
   handleHostMessage = (event: MessageEvent) => {
     const message = receiveGraphGoalMessage(event);
     if (event.source === this.host && message?.type === "graph-goals" && message.graphPath === window.location.pathname) {
+      window.addEventListener("keydown", this.handleMethodShortcut);
       this.goals = message.goals;
       this.decorateGoals();
     }
+  };
+
+  handleMethodShortcut = (event: KeyboardEvent) => {
+    if (!this.host || !/^[1-9]$/.test(event.key) || event.repeat || event.defaultPrevented ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest("input, textarea, select")))) {
+      return;
+    }
+    event.preventDefault();
+    postGraphGoalMessage(this.host, {
+      type: "graph-method-shortcut", graphPath: window.location.pathname, method: Number(event.key)
+    });
   };
 
   // Render the graph using JSON string
