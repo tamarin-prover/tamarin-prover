@@ -63,9 +63,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     var activeLink = null;
     function updateActiveSection() {
+        var viewportHeight = document.documentElement.clientHeight;
+        // A short final section can reach the bottom without reaching the usual threshold.
+        var atBottom = window.scrollY > 0 &&
+            Math.ceil(window.scrollY + viewportHeight) >= document.documentElement.scrollHeight;
+        var threshold = atBottom ? viewportHeight : viewportHeight * 0.3;
         var index = -1;
         sections.forEach(function (section, i) {
-            if (section && section.getBoundingClientRect().top <= window.innerHeight * 0.3) index = i;
+            if (section && section.getBoundingClientRect().top <= threshold) index = i;
         });
         var link = sectionLinks[index] || null;
         if (link === activeLink) return;
@@ -78,14 +83,16 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (sectionLinks.length) {
         var scheduled = false;
-        window.addEventListener('scroll', function () {
+        function scheduleUpdate() {
             if (scheduled) return;
             scheduled = true;
             window.requestAnimationFrame(function () {
                 scheduled = false;
                 updateActiveSection();
             });
-        }, { passive: true });
+        }
+        window.addEventListener('scroll', scheduleUpdate, { passive: true });
+        window.addEventListener('resize', scheduleUpdate);
         updateActiveSection();
     }
 
