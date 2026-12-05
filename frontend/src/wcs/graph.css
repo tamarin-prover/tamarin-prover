@@ -154,7 +154,7 @@ dot-graph-viz .graph-goal-number {
   cursor: pointer;
 }
 
-dot-graph-viz rect.graph-goal:hover,
+dot-graph-viz g.graph-goal-cell:hover > rect.graph-goal,
 dot-graph-viz g.graph-goal:hover > ellipse,
 dot-graph-viz g.graph-goal:hover > polygon {
   fill: var(--goal-hover-fill);

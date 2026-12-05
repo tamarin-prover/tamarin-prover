@@ -874,7 +874,12 @@ export class DotGraphViz extends HTMLElement {
     const graph = select(this.svgg);
     // goals arrive and the graph is rendered in either order, so undo a previous call
     graph.selectAll(`rect.${GOAL_CLASS}, text.${GOAL_NUMBER_CLASS}`).remove();
-    graph.selectChildren(`g.${GOAL_CLASS}`).classed(GOAL_CLASS, false).on("click", this.handleNodeClick);
+    // Put the original Graphviz labels back before rebuilding the cell frames.
+    graph.selectAll<SVGGElement, unknown>("g.graph-goal-cell").each(function () {
+      this.replaceWith(...this.children);
+    });
+    graph.selectChildren(`g.${GOAL_CLASS}`).classed(GOAL_CLASS, false)
+      .on("mousedown.goal", null).on("click", this.handleNodeClick);
 
     for (const goal of this.goals) {
       const location = this.ctx.findNodeLocation(goal.id);
@@ -888,22 +893,39 @@ export class DotGraphViz extends HTMLElement {
       const cell = field && node.classed("mini")
         ? { ...field, height: Math.min(field.height, GOAL_NUMBER_FONT_PX + GOAL_NUMBER_INSET) }
         : field;
-      const marked = cell
-        ? node.append("rect")
-            .attr("x", cell.x).attr("y", cell.y)
-            .attr("width", cell.width).attr("height", cell.height)
-        : node;
+      const marked = cell ? node.append("g").classed("graph-goal-cell", true) : node;
+      if (cell) {
+        marked.append("rect").classed(GOAL_CLASS, true)
+          .attr("x", cell.x).attr("y", cell.y)
+          .attr("width", cell.width).attr("height", cell.height);
+        // Keep the text above its frame so dragging still selects native SVG text.
+        node.selectChildren<SVGTextElement, unknown>("text").each(function () {
+          const box = this.getBBox();
+          const x = box.x + box.width / 2, y = box.y + box.height / 2;
+          if (!this.classList.contains(GOAL_NUMBER_CLASS) &&
+              x >= cell.x && x <= cell.x + cell.width && y >= cell.y && y <= cell.y + cell.height) {
+            marked.node()!.appendChild(this);
+          }
+        });
+      }
       const frame = cell ?? node.node()!.getBBox();
-      const number = node.append("text")
+      const number = marked.append("text").classed(GOAL_NUMBER_CLASS, true)
         .attr("x", frame.x + frame.width - GOAL_NUMBER_INSET)
         .attr("y", frame.y + frame.height - GOAL_NUMBER_INSET)
         .text(goal.method);
+      let pressedAt: MouseEvent | undefined;
       const applyGoal = (event: MouseEvent) => {
         event.stopPropagation(); // do not highlight the node's connections
+        // A click can follow a selection drag. A fresh click inside an existing
+        // selection still applies the method.
+        if (pressedAt && (event.clientX !== pressedAt.clientX || event.clientY !== pressedAt.clientY) &&
+            window.getSelection()?.isCollapsed === false) return;
         postGraphGoalMessage(this.host!, { type: "graph-goal-clicked", graphPath: window.location.pathname, goal: goal.id });
       };
-      marked.classed(GOAL_CLASS, true).on("click", applyGoal);
-      number.classed(GOAL_NUMBER_CLASS, true).on("click", applyGoal);
+      marked.classed(GOAL_CLASS, true)
+        .on("mousedown.goal", (event: MouseEvent) => { pressedAt = event; }, true)
+        .on("click", applyGoal);
+      number.on("click", applyGoal);
     }
   };
 
