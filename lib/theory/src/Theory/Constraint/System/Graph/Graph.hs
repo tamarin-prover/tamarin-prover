@@ -21,6 +21,7 @@ module Theory.Constraint.System.Graph.Graph (
     , goCompress
     , defaultGraphOptions
     , Graph
+    , gSystem
     , gRepr
     , gOptions
     , gAbbreviations

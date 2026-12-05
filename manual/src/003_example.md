@@ -469,7 +469,8 @@ orange frame, and the number of that proof method is shown in the bottom right
 corner of the frame. For a premise of a rule instance, such as
 `Client_1( S, k )`, the frame surrounds the premise's cell in the rule's box;
 for an unsolved action or an adversary node, which are drawn as round boxes,
-the outline of the whole node is drawn in dashed orange instead. When hovering
+the outline of the whole node is drawn in dashed orange instead. When several
+unsolved actions share a timepoint, each action has its own cell. When hovering
 over a marked constraint, it is shaded, and clicking on it applies the
 corresponding proof method, exactly as if we had clicked on it in the list.
 Alternatively, pressing the number key shown next to the constraint (for the

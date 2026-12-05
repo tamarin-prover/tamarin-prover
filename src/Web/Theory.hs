@@ -539,9 +539,9 @@ noProofMethodsSnippet ctxt sys = withTag "h3" [] $ text $
 -- element that the method's goal refers to (see 'goalGraphTarget'). The
 -- interactive graph highlights these elements, and clicking one clicks the
 -- link (see @frontend/src/wcs/dynamicwrapper.ts@).
-graphGoalAttr :: ProofMethod -> [(String, String)]
-graphGoalAttr (SolveGoal goal) = [ ("data-goal", target) | Just target <- [goalGraphTarget goal] ]
-graphGoalAttr _                = []
+graphGoalAttr :: System -> ProofMethod -> [(String, String)]
+graphGoalAttr sys (SolveGoal goal) = [ ("data-goal", target) | Just target <- [goalGraphTarget sys goal] ]
+graphGoalAttr _ _ = []
 
 -- | A snippet that explains a sub-proof by displaying its proof state, the
 -- open-goals, and the new cases.
@@ -577,7 +577,7 @@ subProofSnippet renderUrl renderImgUrl tidx ti lemma proofPath ctxt prf =
         pms ->
           [ withTag "h3" [] (text "Applicable Proof Methods:" <->
                              comment_ (goalRankingName ranking))
-          , preformatted (Just "methods") (numbered' $ zipWith prettyPM [1..] pms)
+          , preformatted (Just "methods") (numbered' $ zipWith (prettyPM sys) [1..] pms)
           , autoProverLinks 'a' ""         emptyDoc      0
           , autoProverLinks 'b' "bounded-" boundDesc bound ] ++
           [ autoProverLinks 'o' "oracle-"  oracleDesc    0
@@ -624,10 +624,10 @@ subProofSnippet renderUrl renderImgUrl tidx ti lemma proofPath ctxt prf =
       , nameSuffix
       ]
 
-    prettyPM i (m, (_cases, expl)) =
+    prettyPM sys i (m, (_cases, expl)) =
       linkToPathWith renderUrl
         (TheoryPathMR tidx (TheoryMethod lemma proofPath i))
-        ["proof-method"] (graphGoalAttr m) (prettyProofMethod m)
+        ["proof-method"] (graphGoalAttr sys m) (prettyProofMethod m)
       <-> (if null expl then emptyDoc else lineComment_ expl)
 
     nCases                  = show $ M.size $ children prf

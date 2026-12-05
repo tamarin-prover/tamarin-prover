@@ -348,6 +348,18 @@ export class TamarinGraphIntruderL0Node extends TamarinGraphRectBoxNode {
     }
 }
 
+// Give actions sharing a timepoint separate, clickable record fields.
+class TamarinGraphActionRecordNode extends TamarinGraphRectBoxNode {
+    label(): string {
+        const label = new DotNodeLabelContainer([
+            this.factsToTblRow(this.jgNode.jgnMetadata!.jgnActs),
+            new DotNodeLabelCell(this.jgNode.jgnId, this.middleRowPort)
+        ]);
+        this.ctx.recordPortFields(label.ports());
+        return label.dot();
+    }
+}
+
 // MARK: Round Node
 
 export class TamarinGraphRoundBoxNode extends TamarinGraphNode {
@@ -605,8 +617,14 @@ function createTamarinGraphNode(
             return new TamarinGraphMissingNode(jgNode, ctx, false);
         case "missingNodePrem":
             return new TamarinGraphMissingNode(jgNode, ctx, true);
-        case "unsolvedActionAtom":
+        case "unsolvedActionAtom": {
+            const actions = jgNode.jgnMetadata?.jgnActs ?? [];
+            // Older JSON graphs use the same "action" id for every action.
+            if (actions.length > 1 && new Set(actions.map(f => f.jgnFactId)).size === actions.length) {
+                return new TamarinGraphActionRecordNode(jgNode, ctx);
+            }
             return new TamarinGraphUnsolvedActionNode(jgNode, ctx);
+        }
         case "isFreshRule":
             return new TamarinGraphFreshNode(jgNode, ctx);
         case "lastAtom":
