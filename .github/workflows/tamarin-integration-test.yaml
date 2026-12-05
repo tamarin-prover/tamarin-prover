@@ -37,8 +37,10 @@ jobs:
           curl -L https://get.haskellstack.org/stable/linux-x86_64.tar.gz | tar xz --wildcards --strip-components=1 -C ~/.local/bin '*/stack'
           chmod a+x ~/.local/bin/stack
           stack --no-terminal setup
-          curl -fsSL https://proverif.inria.fr/proverif2.05.tar.gz -o /tmp/proverif2.05.tar.gz
-          echo "4871f53c32ab4a04669a060c4886ba5d9080496963fb980a9a62d2c429ceabc4  /tmp/proverif2.05.tar.gz" | sha256sum --check
+          proverif_sha256=4871f53c32ab4a04669a060c4886ba5d9080496963fb980a9a62d2c429ceabc4
+          curl -fsSL --max-time 60 "https://opam.ocaml.org/cache/sha256/${proverif_sha256:0:2}/$proverif_sha256" -o /tmp/proverif2.05.tar.gz ||
+            curl -fsSL --max-time 60 https://proverif.inria.fr/proverif2.05.tar.gz -o /tmp/proverif2.05.tar.gz
+          echo "$proverif_sha256  /tmp/proverif2.05.tar.gz" | sha256sum --check
           tar -xzf /tmp/proverif2.05.tar.gz -C /tmp
           cd /tmp/proverif2.05
           ./build -nointeract
