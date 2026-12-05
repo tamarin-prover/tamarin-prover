@@ -12,10 +12,12 @@
  *     ◀──────────── graph-goals [goals] ───    the listed goals
  *     ── graph-goal-clicked id ───────────▶    clicks that method's link
  */
-export type GraphGoalMessage =
+// The proof path distinguishes successive documents in the same pop-out window.
+export type GraphGoalMessage = (
     | { type: "graph-goals-request" }
     | { type: "graph-goals", goals: ListedGoal[] }
-    | { type: "graph-goal-clicked", goal: string };
+    | { type: "graph-goal-clicked", goal: string }
+) & { graphPath: string };
 
 /** A goal of a listed proof method */
 export interface ListedGoal {

@@ -230,7 +230,7 @@ export class DotGraphViz extends HTMLElement {
     this.host = graphHostWindow();
     if (this.host) {
       window.addEventListener("message", this.handleHostMessage);
-      postGraphGoalMessage(this.host, { type: "graph-goals-request" });
+      postGraphGoalMessage(this.host, { type: "graph-goals-request", graphPath: window.location.pathname });
     }
 
     this.fetchJsonSource(this.jsonSrc)
@@ -248,7 +248,7 @@ export class DotGraphViz extends HTMLElement {
 
   handleHostMessage = (event: MessageEvent) => {
     const message = receiveGraphGoalMessage(event);
-    if (event.source === this.host && message?.type === "graph-goals") {
+    if (event.source === this.host && message?.type === "graph-goals" && message.graphPath === window.location.pathname) {
       this.goals = message.goals;
       this.decorateGoals();
     }
@@ -885,7 +885,7 @@ export class DotGraphViz extends HTMLElement {
         .text(goal.method);
       const applyGoal = (event: MouseEvent) => {
         event.stopPropagation(); // do not highlight the node's connections
-        postGraphGoalMessage(this.host!, { type: "graph-goal-clicked", goal: goal.id });
+        postGraphGoalMessage(this.host!, { type: "graph-goal-clicked", graphPath: window.location.pathname, goal: goal.id });
       };
       marked.classed(GOAL_CLASS, true).on("click", applyGoal);
       number.classed(GOAL_NUMBER_CLASS, true).on("click", applyGoal);

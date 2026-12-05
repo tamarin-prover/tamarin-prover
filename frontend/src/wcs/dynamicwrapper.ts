@@ -108,10 +108,15 @@ export class DynamicGraphWrapper extends HTMLElement {
             return;
         }
         const message = receiveGraphGoalMessage(event);
-        switch (message?.type) {
+        const graphSrc = this.getAttribute("graphSrc");
+        if (!message || !graphSrc || message.graphPath !== new URL(graphSrc, document.baseURI).pathname) {
+            return;
+        }
+        switch (message.type) {
             case "graph-goals-request":
                 postGraphGoalMessage(event.source, {
                     type: "graph-goals",
+                    graphPath: message.graphPath,
                     goals: [...listedGoals().values()].map(listed => listed.goal),
                 });
                 break;
