@@ -32,7 +32,7 @@ all: $(OBJ)
 tmp/%.md: src/%.md ./filter.py grammar/grammar.ebnf
 	./filter.py $< $@
 
-$(HTML_BUILD)/navigation.stamp: $(SRC) ./chapters.py
+$(HTML_BUILD)/navigation.stamp: src $(SRC) ./chapters.py
 	@mkdir -p $(@D)
 	./chapters.py $(@D) "$(PUBLISHED_BRANCH)" "$(TAMARIN_VERSION)" \
 	  --pages $(SRC) --chapters $(CHAPTERS)
