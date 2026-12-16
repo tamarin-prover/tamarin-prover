@@ -105,6 +105,7 @@ import           Data.Either                      (partitionEithers)
 import           Data.Maybe
 -- import           Data.Foldable                    (Foldable(..), foldMap)
 import           Data.List
+import qualified Data.Set                        as S
 import qualified Data.DList as D
 -- import           Data.Monoid                      (Monoid(..))
 -- import           Data.Traversable                 hiding (mapM, sequence)
@@ -546,8 +547,7 @@ formulaToGuarded fmOrig =
           (Ex,  True ) -> convEx  All
           (Ex,  False) -> convEx  Ex
       where
-        noUnguardedVars []        = return ()
-        noUnguardedVars unguarded = throwError $ vcat
+        unguardedVars unguarded = throwError $ vcat
           [ fsep $   text "unguarded variable(s)"
                    : (punctuate comma $
                       map (quotes . text . show) unguarded)
@@ -560,30 +560,32 @@ formulaToGuarded fmOrig =
         conjActionsEqs (Ato e@(EqE _ _))    = [Left $ bvarToLVar e]  --TODO-NAT-GUARD (search for other TODO-NAT-GUARD in this file)
         conjActionsEqs f                    = [Right f]
 
-        -- Given a list of unguarded variables and a list of atoms, compute the
-        -- remaining unguarded variables that are not guarded by the given atoms.
-        remainingUnguarded ug0 atoms =
-            go ug0 (sortGAtoms . map atomToGAtom $ atoms)
-          where go ug []                       = ug
-                go ug ((GAction a fa) :gatoms) = go (ug \\ frees (a, fa)) gatoms
-                -- FIXME: We do not consider the terms, e.g., for ug=[x,y],
-                -- s=pair(x,a), and t=pair(b,y), we could define ug'=[].
-                go ug ((GEqE s t):gatoms)  = go ug' gatoms
-                  where ug' | covered s ug = ug \\ frees t
-                            | covered t ug = ug \\ frees s
-                            | otherwise    = ug
-                covered a vs = frees a `intersect` vs == []
+        -- Keep guards in matching order for impliedFormulas. An action can
+        -- always bind its variables, but an equality needs one side bound.
+        orderGuards xs = go (S.fromList xs)
+          where
+            go unbound atoms | S.null unbound = return atoms
+            go unbound atoms =
+                case break ready atoms of
+                  (_, [])          -> unguardedVars (filter (`S.member` unbound) xs)
+                  (before, a:rest) -> (a :) <$> go (unbound S.\\ vars a) (before ++ rest)
+              where
+                ready (EqE s t) = bound s || bound t
+                ready a         = isActionAtom a
+                bound t         = S.disjoint unbound (vars t)
+
+            vars t = foldFrees S.singleton t
 
         convEx qua = do
             (xs,_,f) <- openFormulaPrefix f0
             let (as_eqs, fs) = partitionEithers $ conjActionsEqs f
 
             -- all existentially quantified variables must be guarded
-            noUnguardedVars (remainingUnguarded xs as_eqs)
+            guards <- orderGuards xs as_eqs
             -- convert all other formulas
             gf <- (if polarity then gdisj else gconj)
                     <$> mapM (convert polarity) fs
-            return $ closeGuarded qua xs (as_eqs) gf
+            return $ closeGuarded qua xs guards gf
 
         convAll qua = do
             (xs,_,f) <- openFormulaPrefix f0
@@ -592,13 +594,13 @@ formulaToGuarded fmOrig =
                   let (as_eqs, fs) = partitionEithers $ conjActionsEqs ante
 
                   -- all universally quantified variables must be guarded
-                  noUnguardedVars (remainingUnguarded xs (as_eqs))
+                  guards <- orderGuards xs as_eqs
                   -- negate formulas in antecedent and combine with body
                   gf <- (if polarity then gconj else gdisj)
                           <$> sequence ( map (convert (not polarity)) fs ++
                                          [convert polarity suc] )
 
-                  return $ closeGuarded qua xs as_eqs gf
+                  return $ closeGuarded qua xs guards gf
 
               _ -> throwError $
                      text "universal quantifier without toplevel implication" $-$
