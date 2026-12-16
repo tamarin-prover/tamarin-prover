@@ -61,6 +61,7 @@ module Term.LTerm (
   , freshToConst
   , variableToConst
   , natToFreshVars
+  , productsOutsideExponents
   , niFactors
   , flattenedACTerms
   , containsPrivate
@@ -354,6 +355,14 @@ getMsgVar _                                                    = Nothing
 
 -- Utility functions for constraint solving
 -------------------------------------------
+
+-- | Collect outermost DH products, skipping the exponent argument of @^@.
+productsOutsideExponents :: Term t -> [Term t]
+productsOutsideExponents t = case viewTerm t of
+    FApp (AC Mult) _                          -> [t]
+    FApp (NoEq sym) [base, _] | sym == expSym -> productsOutsideExponents base
+    FApp _ args                               -> concatMap productsOutsideExponents args
+    Lit _                                     -> []
 
 -- | The non-inverse factors of a term.
 niFactors :: LNTerm -> [LNTerm]

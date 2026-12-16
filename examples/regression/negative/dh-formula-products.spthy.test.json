@@ -1,0 +1,26 @@
+{
+  "tests": [
+    {
+      "name": "default-rejection",
+      "args": ["--prove"],
+      "exit_code": 1,
+      "contains": [
+        "Unsupported multiplication outside exponents",
+        "Lemma `mult_guard' has products outside exponents:",
+        "Lemma `mult_guard_negation' has products outside exponents:",
+        "Restriction `nested_product' has products outside exponents:"
+      ]
+    },
+    {
+      "name": "diff-rejection",
+      "args": ["--diff", "--prove"],
+      "exit_code": 1,
+      "contains": [
+        "Unsupported multiplication outside exponents",
+        "Lemma `mult_guard' has products outside exponents:",
+        "Lemma `mult_guard_negation' has products outside exponents:",
+        "Restriction `nested_product' has products outside exponents:"
+      ]
+    }
+  ]
+}

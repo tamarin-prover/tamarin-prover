@@ -15,23 +15,15 @@ builtins: diffie-hellman
 
 
 // Registering a public key
+rule Setup:
+  [ In(x) ] --> [ Power('g'^x, x) ]
+
 rule Test:
-  [ Fr(~f), In(x) ]
-  --[ Prod(x) ]->
+  [ Fr(~f), Power('g'^('a'*'b'), x) ]
+  -->
   [ Out(diff(x,~f)) ]
-
-restriction Product:
-  "
-  All x #i. Prod(x) @ i ==> (Ex a b. x = (a*b))
-  "
-
-lemma Diff_test:
-  all-traces
-  "
-  not( Ex #i. DiffIntrEquality() @ i)
-  "
 
 //This MUST find an attack, otherwise condition N4 is still used and cases are probably missed!
 // Attack found in Rule_Equality, picking public (pub) instantiations for the variables.
-  
+
 end
