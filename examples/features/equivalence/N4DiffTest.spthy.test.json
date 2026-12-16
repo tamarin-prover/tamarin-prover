@@ -1,0 +1,13 @@
+{
+  "tests": [
+    {
+      "name": "n4-product-equality",
+      "args": ["--diff", "--prove", "--quit-on-warning"],
+      "contains": [
+        "case Rule_Equality",
+        "case mult",
+        "Observational_equivalence : falsified - found trace"
+      ]
+    }
+  ]
+}

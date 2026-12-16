@@ -1071,6 +1071,13 @@ checkTerms header maudeSig fm
     allowed (viewTerm -> FApp o args) | o `S.member` irreducible = all allowed args
     allowed _                                                    = False
 
+-- Guard matching is modulo AC and can miss instances such as x * 1 = x.
+formulaProductsReport :: String -> LNFormula -> WfErrorReport
+formulaProductsReport header fm =
+    [ (unsupportedMultiplicationTopic, text (header ++ " has products outside exponents:")
+        $-$ nest 2 (prettyLNFormula fm))
+    | any (not . null . productsOutsideExponents) (formulaTerms fm) ]
+
 -- check that the formula can be converted to a guarded formula
 checkGuarded :: HighlightDocument a => String -> LNFormula -> [a]
 checkGuarded header fm = case formulaToGuarded fm of
@@ -1093,6 +1100,7 @@ formulaReports thy = do
     (header, fm) <- annFormulas
     msum [ (,) (underlineTopic "Quantifier sorts")    <$> checkQuantifiers header fm
          , (,) (underlineTopic "Formula terms")       <$> checkTerms header (get (sigpMaudeSig . thySignature) thy) fm
+         , formulaProductsReport header fm
          , (,) (underlineTopic "Formula guardedness") <$> checkGuarded header fm
          , (,) (underlineTopic "Last atom usage")     <$> checkNoLast header fm
          ]
@@ -1117,6 +1125,7 @@ formulaReportsDiff thy = do
     (header, fm) <- annFormulas
     msum [ (,) (underlineTopic "Quantifier sorts")    <$> checkQuantifiers header fm
          , (,) (underlineTopic "Formula terms")       <$> checkTerms header ( get (sigpMaudeSig . diffThySignature) thy) fm
+         , formulaProductsReport header fm
          , (,) (underlineTopic "Formula guardedness") <$> checkGuarded header fm
          , (,) (underlineTopic "Last atom usage")     <$> checkNoLast header fm
          ]

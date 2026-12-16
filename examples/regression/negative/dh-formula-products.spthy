@@ -1,0 +1,20 @@
+theory DHFormulaProducts
+begin
+
+builtins: diffie-hellman, hashing
+macros: product(x,y) = x*y
+
+rule R: [ Fr(~a) ] --[ B(~a) ]-> []
+
+// Matching modulo AC misses the witness x = a, y = 1 (#1011).
+lemma mult_guard:
+  "All a #i. B(a) @ #i ==> Ex x y #j. B(x*y) @ #j"
+
+lemma mult_guard_negation: exists-trace
+  "Ex a #i. B(a) @ #i & not (Ex x #j. B(x*1) @ #j)"
+
+// Check nested products after macro expansion, including in restrictions.
+restriction nested_product:
+  "All x y #i. B(h(product(x,y))) @ #i ==> F"
+
+end
