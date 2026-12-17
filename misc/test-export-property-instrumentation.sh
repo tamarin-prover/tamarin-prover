@@ -158,14 +158,18 @@ if grep -q '^WARNING: export omitted or approximated proof-relevant input\.$' "$
   exit 1
 fi
 
+# Strict mode must fail when the selected lemma cannot be exported. The exit
+# code alone does not show this: the knowledge model uses KU on purpose, and
+# the wellformedness warning about KU and KD facts in lemmas and restrictions
+# makes --quit-on-warning fail on it whether or not the export reports
+# anything. So also require the export diagnostic in the report that strict
+# mode aborts with.
 quit_on_warning_log="$tmp_dir/quit-on-warning.log"
 if "$tamarin" -d=0 -m=proverif --quit-on-warning --lemma=rejected_ku \
   "-o=$tmp_dir/quit-on-warning.pv" "$knowledge_model" >"$quit_on_warning_log" 2>&1; then
   echo "--quit-on-warning ignored an untranslated selected goal" >&2
   exit 1
 fi
-# The model's KU facts also raise a wellformedness warning, which alone makes
-# strict mode fail. Check that the untranslated goal itself is reported.
 require_pattern 'Lemma `rejected_ku`: produced no ProVerif query' "$quit_on_warning_log"
 
 # Focused invariants for prepared properties and allocated instrumentation.

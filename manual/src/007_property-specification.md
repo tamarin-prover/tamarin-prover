@@ -167,8 +167,8 @@ Properties should refer to the adversary's knowledge using `K` only. The facts
 well-defined meaning in the semantics, and their meaning might change in
 future versions. Tamarin therefore reports a wellformedness warning when a
 lemma or a restriction uses `KU` or `KD`. Lemmas marked `sources`, `reuse` or
-`diff_reuse` are exempt: they only help to prove the intended properties, so
-they may use `KU` and `KD` freely.
+`diff_reuse` are exempt. See [KU and KD Facts in Lemmas and Restrictions](010_modeling-issues.html#sec:ku-kd-facts)
+for an example of the warning.
 
 **Example.** The following Tamarin theory specifies a simple
   one-message protocol. Agent `A` sends a message encrypted with agent
