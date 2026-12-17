@@ -1,0 +1,53 @@
+theory KuKdFacts
+begin
+
+// KU and KD are only defined by the constraint-solving algorithm, whereas K is
+// defined by the semantics. Loading succeeds, but each property_* lemma and
+// each restriction_* restriction must be reported, and so must the restriction
+// embedded in rule Receive. The helper_* lemmas only help to prove other
+// lemmas, so they may use KU and KD, and K is always allowed.
+
+rule Send:
+  [ Fr(~n) ] --[ Sent(~n) ]-> [ Out(~n) ]
+
+rule Receive:
+  [ In(x) ] --[ Received(x), _restrict(Ex #j. KU(x) @ j) ]-> [ ]
+
+lemma property_ku:
+  "All n #i. Sent(n) @ i ==> Ex #j. KU(n) @ j"
+
+lemma property_kd:
+  "All n #i. Sent(n) @ i ==> Ex #j. KD(n) @ j"
+
+lemma property_both:
+  "All n #i. Sent(n) @ i ==> (Ex #j. KU(n) @ j) | (Ex #j. KD(n) @ j)"
+
+lemma property_exists:
+  exists-trace
+  "Ex n #i #j. Sent(n) @ i & KU(n) @ j"
+
+lemma property_induction [use_induction]:
+  "All n #i. Sent(n) @ i ==> Ex #j. KU(n) @ j"
+
+lemma helper_sources [sources]:
+  "All n #i. Sent(n) @ i ==> Ex #j. KU(n) @ j"
+
+lemma helper_reuse [reuse]:
+  "All n #i. Sent(n) @ i ==> (Ex #j. KU(n) @ j) | (Ex #j. KD(n) @ j)"
+
+lemma helper_diff_reuse [diff_reuse]:
+  "All n #i. Sent(n) @ i ==> Ex #j. KU(n) @ j"
+
+lemma allowed_k:
+  "All n #i. Sent(n) @ i ==> Ex #j. K(n) @ j"
+
+restriction restriction_ku:
+  "All n #i. Sent(n) @ i ==> Ex #j. KU(n) @ j"
+
+restriction restriction_kd:
+  "All n #i. Sent(n) @ i ==> Ex #j. KD(n) @ j"
+
+restriction allowed_k_restriction:
+  "All n #i. Sent(n) @ i ==> Ex #j. K(n) @ j"
+
+end

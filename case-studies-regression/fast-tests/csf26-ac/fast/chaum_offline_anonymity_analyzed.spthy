@@ -1272,6 +1272,17 @@ qed
 /*
 WARNING: the following wellformedness checks failed!
 
+KU and KD facts in lemmas and restrictions
+==========================================
+
+The facts KU and KD are only defined by Tamarin's current algorithm. They
+have no well-defined meaning in the semantics. Use K to specify properties,
+and use KU and KD only in sources lemmas and reuse lemmas.
+
+  Lemma `anonymity' uses KU.
+  
+  Lemma `caught' uses KU.
+
 Subterm Convergence Warning
 ===========================
 
@@ -1286,8 +1297,8 @@ Subterm Convergence Warning
 Generated from:
 Tamarin version 1.13.0
 Maude version 3.5.1
-Git revision: 41bc81379b23681e7057314a5cf66a25c45e1986, branch: canonicalise-subst
-Compiled at: 2026-07-27 16:11:34.947223 UTC
+Git revision: 0e88fd511515efc0322c5ee99fa85352540c99a9 (with uncommited changes), branch: kukd-wfwarning
+Compiled at: 2026-12-17 12:10:47.532682497 UTC
 */
 
 end
@@ -1299,9 +1310,9 @@ summary of summaries:
 analyzed: examples/csf26-ac/fast/chaum_offline_anonymity.spthy
 
   output:          examples/csf26-ac/fast/chaum_offline_anonymity.spthy.tmp
-  processing time: 88.72s
+  processing time: 74.25s
   
-  WARNING: 1 wellformedness check failed!
+  WARNING: 3 wellformedness check failed!
            The analysis results might be wrong!
   
   coins (all-traces): verified (283 steps)

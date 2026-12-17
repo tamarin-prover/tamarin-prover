@@ -1,0 +1,72 @@
+{
+  "tests": [
+    {
+      "name": "strict-rejection",
+      "args": [
+        "--quit-on-warning"
+      ],
+      "exit_code": 1,
+      "contains": [
+        "Lemma `property_ku' uses KU.",
+        "Lemma `property_kd' uses KD.",
+        "Lemma `property_both' uses KU and KD.",
+        "Lemma `property_exists' uses KU.",
+        "Lemma `property_induction' uses KU.",
+        "Restriction `restriction_ku' uses KU.",
+        "Restriction `restriction_kd' uses KD.",
+        "Restriction `Restr_Receive_1' uses KU."
+      ],
+      "matches": [
+        {
+          "regex": "^KU and KD facts in lemmas and restrictions$",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "regex": "(Lemma|Restriction) `.*' uses K",
+          "min": 8,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "name": "diff-strict-rejection",
+      "args": [
+        "--diff",
+        "--quit-on-warning"
+      ],
+      "exit_code": 1,
+      "contains": [
+        "LHS Lemma `property_ku' uses KU.",
+        "RHS Lemma `property_ku' uses KU.",
+        "LHS Lemma `property_both' uses KU and KD.",
+        "RHS Lemma `property_both' uses KU and KD.",
+        "LHS Restriction `restriction_ku' uses KU.",
+        "RHS Restriction `restriction_ku' uses KU.",
+        "LHS Restriction `restriction_kd' uses KD.",
+        "RHS Restriction `restriction_kd' uses KD."
+      ],
+      "matches": [
+        {
+          "regex": "^KU and KD facts in lemmas and restrictions$",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "regex": "(Lemma|Restriction) `.*' uses K",
+          "min": 14,
+          "max": 14
+        }
+      ]
+    },
+    {
+      "name": "warning-only",
+      "args": [],
+      "contains": [
+        "KU and KD facts in lemmas and restrictions",
+        "Lemma `property_ku' uses KU.",
+        "Restriction `restriction_ku' uses KU."
+      ]
+    }
+  ]
+}

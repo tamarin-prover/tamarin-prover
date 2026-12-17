@@ -1179,14 +1179,25 @@ restriction single_session:
   "∀ #i #j. ((Init( ) @ #i) ∧ (Init( ) @ #j)) ⇒ (#i = #j)"
   */
 
-/* All wellformedness checks were successful. */
+/*
+WARNING: the following wellformedness checks failed!
+
+KU and KD facts in lemmas and restrictions
+==========================================
+
+The facts KU and KD are only defined by Tamarin's current algorithm. They
+have no well-defined meaning in the semantics. Use K to specify properties,
+and use KU and KD only in sources lemmas and reuse lemmas.
+
+  Lemma `secrecy' uses KU.
+*/
 
 /*
 Generated from:
 Tamarin version 1.13.0
 Maude version 3.5.1
-Git revision: a74473b29ed4a598fb06f7461c9c72e9e3c1c4d8, branch: 881-normalisation
-Compiled at: 2026-09-15 13:52:02.61164042 UTC
+Git revision: 0e88fd511515efc0322c5ee99fa85352540c99a9 (with uncommited changes), branch: kukd-wfwarning
+Compiled at: 2026-12-17 11:57:11.139744679 UTC
 */
 
 end
@@ -1198,7 +1209,10 @@ summary of summaries:
 analyzed: examples/sapic/slow/NSL/nsl-no_as-untagged.spthy
 
   output:          examples/sapic/slow/NSL/nsl-no_as-untagged.spthy.tmp
-  processing time: 3.06s
+  processing time: 2.67s
+  
+  WARNING: 1 wellformedness check failed!
+           The analysis results might be wrong!
   
   sanity1 (all-traces): falsified - found trace (8 steps)
   sanity2 (all-traces): falsified - found trace (8 steps)

@@ -158,11 +158,15 @@ if grep -q '^WARNING: export omitted or approximated proof-relevant input\.$' "$
   exit 1
 fi
 
+quit_on_warning_log="$tmp_dir/quit-on-warning.log"
 if "$tamarin" -d=0 -m=proverif --quit-on-warning --lemma=rejected_ku \
-  "-o=$tmp_dir/quit-on-warning.pv" "$knowledge_model" >/dev/null 2>&1; then
+  "-o=$tmp_dir/quit-on-warning.pv" "$knowledge_model" >"$quit_on_warning_log" 2>&1; then
   echo "--quit-on-warning ignored an untranslated selected goal" >&2
   exit 1
 fi
+# The model's KU facts also raise a wellformedness warning, which alone makes
+# strict mode fail. Check that the untranslated goal itself is reported.
+require_pattern 'Lemma `rejected_ku`: produced no ProVerif query' "$quit_on_warning_log"
 
 # Focused invariants for prepared properties and allocated instrumentation.
 refactoring_collision="$tmp_dir/refactoring-collision.pv"
