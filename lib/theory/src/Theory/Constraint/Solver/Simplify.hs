@@ -36,6 +36,7 @@ import           Data.Maybe                         (mapMaybe, listToMaybe)
 import           Control.Basics
 import           Control.Category
 import           Control.Monad.Disj
+import           Control.Monad.Fresh                 (evalFresh)
 import           Control.Monad.Reader
 import           Control.Monad.State                (gets)
 
@@ -422,20 +423,94 @@ insertImpliedFormulas :: Bool -> Reduction ChangeIndicator
 insertImpliedFormulas stable = do
     sys <- gets id
     hnd <- getMaudeHandle
-    applyChangeList $ do
-        clause  <- (Stored.toList $ get sFormulas sys) ++
-                   (Stored.toList $ get sLemmas sys)
-        guard (stable || not (hasExistential clause))
-        implied <- map normaliseStoredFormula (impliedFormulas hnd sys clause)
-        if ( implied `Stored.notMember` get sFormulas sys &&
-             implied `Stored.notMember` get sSolvedFormulas sys )
-          then return (insertFormula implied)
-          else []
+    let collect = stable && not (get sDiffSystem sys) && any largeKU (allKUActions sys)
+                  && Stored.notMember gfalse (get sFormulas sys)
+        clauses = filter (\clause -> stable || not (hasExistential clause)) $
+                    Stored.toList (get sFormulas sys) ++ Stored.toList (get sLemmas sys)
+        (instances, patterns) = unzip $ map (impliedFormulasWithKU hnd sys collect) clauses
+        changes = do
+            implied <- map normaliseStoredFormula (concat instances)
+            guard (implied `Stored.notMember` get sFormulas sys)
+            guard (implied `Stored.notMember` get sSolvedFormulas sys)
+            return (insertFormula implied)
+    -- An implication can itself supply a witness. Wait for the ordinary
+    -- fixpoint before adding any missing KU actions.
+    case changes of
+        [] | collect -> applyChangeList $ requireKUParts hnd sys (concat patterns)
+        _            -> applyChangeList changes
   where
+    largeKU (_, _, m) = case kuGroup m of
+        Just (_, _:_:_:_) -> True
+        _                 -> False
     hasExistential (GAto _) = False
     hasExistential (GGuarded q _ _ body) = q == Ex || hasExistential body
     hasExistential (GDisj disj) = any hasExistential $ getDisj disj
     hasExistential (GConj conj) = any hasExistential $ getConj conj
+
+-- | Constructor arguments must have strictly earlier KU witnesses for
+-- every decomposition modulo AC. For instance, KU(a ++ b ++ c) requires
+-- earlier KU(a ++ c). This is the kuCtor condition on normal dependency
+-- graphs in TamarinDyLean. It assumes a normal parent, so we only regroup
+-- operands, never introduce factors by cancellation.
+--
+-- Restrictions that mention KU observe these annotations too, so excluding
+-- a subgroup can rule out an otherwise possible K trace. TamarinDyLean's
+-- trace coverage theorem assumes KU-free restrictions.
+--
+-- insertAction covers individual operands. Larger groups are observable
+-- through existing KU actions, universal guards and KD conclusions (N6).
+-- KU uniqueness lets us order an existing witness directly before each
+-- parent. For a missing group we introduce one witness, then order it
+-- against the other parents on the next pass.
+requireKUParts :: MaudeHandle -> System -> [SkTerm] -> [Reduction ()]
+requireKUParts hnd sys patterns = orders ++ witnesses
+  where
+    known = M.fromList
+        [ (m, (i, ann, parts))
+        | (i, Fact _ ann _, m) <- allKUActions sys
+        , Just parts <- [kuGroup m] ]
+    groups = M.toAscList known
+
+    -- fAppAC flattens and sorts. Subsequence preserves multiplicities and
+    -- the strict length comparison leaves a nonempty complement.
+    proper (op, xs) (op', ys) =
+        op == op' && length xs < length ys && xs `isSubsequenceOf` ys
+    before = alwaysBefore sys
+    ordered i j | i == j    = (i,j) `S.member` getLessAtoms sys
+                | otherwise = before i j
+    orders =
+        [ insertLess (LessAtom i j Adversary)
+        | (_, (i, _, xs)) <- groups
+        , (_, (j, _, ys)) <- groups
+        , proper xs ys, not (ordered i j) ]
+
+    -- Every proper part occurs in at least one maximal application.
+    maximal =
+        [ (whole, j, ann, ys)
+        | (whole, (j, ann, ys@(_, _:_:_:_))) <- groups
+        , not (any (\(_, (_, _, zs)) -> proper ys zs) groups) ]
+    demanded = S.fromList $ patterns ++ [ skolemizeTerm t | (_, _, t) <- allKDConcs sys ]
+    missing = M.fromListWith (flip const)
+        [ (part, (j, ann))
+        | pat <- S.toList demanded
+        , (whole, j, ann, ys@(op, _)) <- maximal
+        , part <- matches op whole pat
+        , Just xs <- [kuGroup part], proper xs ys, M.notMember part known ]
+    witnesses = [ requireKU j ann part | (part, (j, ann)) <- M.toAscList missing ]
+
+    -- Match a group plus a fresh, nonempty remainder. System variables
+    -- and the bindings supplied by previous guards remain rigid.
+    matches op whole pat
+      | null (frees pat) = [unskolemizeTerm pat]
+      | otherwise = do
+          guard $ case viewTerm pat of
+              Lit (Var v)    -> lvarSort v == LSortMsg
+              FApp (AC op') _ -> op == op'
+              _              -> False
+          let rest = freshLVar "rest" LSortMsg `evalFresh` avoid pat
+              split = fAppAC op [pat, varTerm rest]
+          subst <- runReader (matchTerm (skolemizeTerm whole) split) hnd
+          return $ unskolemizeTerm (applySkTerm subst pat)
 
 -- | CR-rule *S_fresh-order*:
 --

@@ -48,6 +48,7 @@ module Theory.Constraint.System.Guarded (
 
   , atomToGAtom
   , sortGAtoms
+  , orderGuards
 
   -- ** Queries
   , isConjunction
@@ -74,7 +75,9 @@ module Theory.Constraint.System.Guarded (
 
   -- ** Skolemization
 
+  , SkTerm
   , unskolemizeLNGuarded
+  , unskolemizeTerm
   , applySkGuarded
   , skolemizeGuarded
   , skolemizeTerm
@@ -201,6 +204,23 @@ atomToGAtom = conv
 sortGAtoms :: [GAtom t] -> [GAtom t]
 sortGAtoms = uncurry (++) . partition isGAction
 
+
+-- Keep guards in matching order for impliedFormulas. An action can
+-- always bind its variables, but an equality needs one side bound.
+orderGuards :: HasFrees t => [LVar] -> [Atom t] -> Either [LVar] [Atom t]
+orderGuards xs = go (S.fromList xs)
+  where
+    go unbound atoms | S.null unbound = return atoms
+    go unbound atoms =
+        case break ready atoms of
+          (_, [])          -> Left (filter (`S.member` unbound) xs)
+          (before, a:rest) -> (a :) <$> go (unbound S.\\ vars a) (before ++ rest)
+      where
+        ready (EqE s t) = bound s || bound t
+        ready a         = isActionAtom a
+        bound t         = S.disjoint unbound (vars t)
+
+    vars t = foldFrees S.singleton t
 
 ------------------------------------------------------------------------------
 -- Folding
@@ -560,28 +580,12 @@ formulaToGuarded fmOrig =
         conjActionsEqs (Ato e@(EqE _ _))    = [Left $ bvarToLVar e]  --TODO-NAT-GUARD (search for other TODO-NAT-GUARD in this file)
         conjActionsEqs f                    = [Right f]
 
-        -- Keep guards in matching order for impliedFormulas. An action can
-        -- always bind its variables, but an equality needs one side bound.
-        orderGuards xs = go (S.fromList xs)
-          where
-            go unbound atoms | S.null unbound = return atoms
-            go unbound atoms =
-                case break ready atoms of
-                  (_, [])          -> unguardedVars (filter (`S.member` unbound) xs)
-                  (before, a:rest) -> (a :) <$> go (unbound S.\\ vars a) (before ++ rest)
-              where
-                ready (EqE s t) = bound s || bound t
-                ready a         = isActionAtom a
-                bound t         = S.disjoint unbound (vars t)
-
-            vars t = foldFrees S.singleton t
-
         convEx qua = do
             (xs,_,f) <- openFormulaPrefix f0
             let (as_eqs, fs) = partitionEithers $ conjActionsEqs f
 
             -- all existentially quantified variables must be guarded
-            guards <- orderGuards xs as_eqs
+            guards <- either unguardedVars return (orderGuards xs as_eqs)
             -- convert all other formulas
             gf <- (if polarity then gdisj else gconj)
                     <$> mapM (convert polarity) fs
@@ -594,7 +598,7 @@ formulaToGuarded fmOrig =
                   let (as_eqs, fs) = partitionEithers $ conjActionsEqs ante
 
                   -- all universally quantified variables must be guarded
-                  guards <- orderGuards xs as_eqs
+                  guards <- either unguardedVars return (orderGuards xs as_eqs)
                   -- negate formulas in antecedent and combine with body
                   gf <- (if polarity then gconj else gdisj)
                           <$> sequence ( map (convert (not polarity)) fs ++
@@ -782,6 +786,14 @@ skolemizeTerm = fmapTerm conv
   conv :: Lit Name LVar -> Lit SkConst LVar
   conv (Var v) = Con (SkConst v)
   conv (Con n) = Con (SkName n)
+
+-- | Restore a matched term after all its pattern variables have been bound.
+unskolemizeTerm :: SkTerm -> LNTerm
+unskolemizeTerm = fmapTerm conv
+  where
+    conv (Con (SkConst v)) = Var v
+    conv (Con (SkName n))  = Con n
+    conv (Var v)           = error $ "unskolemizeTerm: unbound variable " ++ show v
 
 skolemizeFact :: LNFact -> Fact SkTerm
 skolemizeFact = fmap skolemizeTerm

@@ -1,0 +1,23 @@
+{
+  "tests": [
+    {
+      "name": "ku-union",
+      "args": ["--prove", "--quit-on-warning"],
+      "contains": [
+        "via_variable (all-traces): verified",
+        "via_constant (all-traces): verified",
+        "counterexample (exists-trace): falsified - no trace found",
+        "shared (all-traces): verified",
+        "distinct (all-traces): verified",
+        "repeated (all-traces): verified",
+        "no_extra_copy (all-traces): falsified - found trace",
+        "no_self (all-traces): falsified - found trace",
+        "open_pattern (all-traces): verified",
+        "selected (all-traces): verified",
+        "split_union (all-traces): verified",
+        "via_reuse (all-traces): verified",
+        "counterexample_reuse (exists-trace): falsified - no trace found"
+      ]
+    }
+  ]
+}

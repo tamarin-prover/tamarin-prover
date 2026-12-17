@@ -1,0 +1,12 @@
+{
+  "tests": [
+    {
+      "name": "ku-restriction",
+      "args": ["--prove", "--quit-on-warning"],
+      "contains": [
+        "contains_ab (exists-trace): falsified - no trace found",
+        "without_b (exists-trace): verified"
+      ]
+    }
+  ]
+}
