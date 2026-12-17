@@ -1,0 +1,16 @@
+theory KURestriction
+begin
+
+builtins: multiset
+
+// Restrictions on internal KU annotations can exclude an ordinary K trace.
+restriction no_ab:
+  "All #j. KU('a' ++ 'b') @ j ==> F"
+
+lemma contains_ab: exists-trace
+  "Ex #i. K('a' ++ 'b' ++ 'c') @ i"
+
+lemma without_b: exists-trace
+  "Ex #i. K('a' ++ 'c' ++ 'd') @ i"
+
+end

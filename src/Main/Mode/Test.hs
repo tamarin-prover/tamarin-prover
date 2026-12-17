@@ -19,6 +19,7 @@ import Main.Environment
 
 import Term.UnitTests qualified as Term (tests)
 import Test.GuardedTests qualified as Guarded (tests)
+import Test.KUTests qualified as KU (tests)
 import Data.Maybe (isJust)
 
 
@@ -93,11 +94,14 @@ run _thisMode as = do
   nextTopic "Testing guarded formula normalization"
   successGuarded <- runUnitTest Guarded.tests
 
+  nextTopic "Testing constructor knowledge"
+  successKU <- runUnitTest =<< KU.tests (maudePath as)
+
   -- FIXME: Implement regression testing.
   --
 
   nextTopic "TEST SUMMARY"
-  let success = successMaude && successGraphVizDot && successTerm && successGuarded -- , successParser, successProver ]
+  let success = successMaude && successGraphVizDot && successTerm && successGuarded && successKU -- , successParser, successProver ]
   if success then do
     putStrLn "All tests successful."
     putStrLn $ "The " ++ programName ++ " should work as intended."

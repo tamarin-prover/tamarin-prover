@@ -2,6 +2,7 @@
 {-# LANGUAGE TemplateHaskell    #-}
 {-# LANGUAGE TypeOperators      #-}
 {-# LANGUAGE ViewPatterns       #-}
+{-# LANGUAGE PatternGuards      #-}
 {-# LANGUAGE DeriveGeneric      #-}
 {-# LANGUAGE DeriveAnyClass     #-}
 {-# LANGUAGE TypeSynonymInstances       #-}
@@ -160,6 +161,7 @@ module Theory.Constraint.System (
   -- ** Actions
   , allActions
   , allKUActions
+  , kuGroup
   , unsolvedActionAtoms
   -- FIXME: The two functions below should also be prefixed with 'unsolved'
   , kuActionAtoms
@@ -239,6 +241,7 @@ module Theory.Constraint.System (
 
   -- * Formula simplification
   , impliedFormulas
+  , impliedFormulasWithKU
 
   -- * Pretty-printing
   , prettySystem
@@ -262,9 +265,9 @@ import qualified GHC.Generics as Generic
 import           Data.Binary
 import qualified Data.ByteString.Char8                as BC
 import qualified Data.DAG.Simple                      as D
-import           Data.List                            (foldl', partition, intersect,find,intercalate)
+import           Data.List                            (foldl', partition, intersect,find,intercalate,sortOn)
 import qualified Data.Map                             as M
-import           Data.Maybe                           (fromMaybe,mapMaybe, isNothing)
+import           Data.Maybe                           (fromMaybe,mapMaybe, isJust, isNothing)
 -- import           Data.Monoid                          (Monoid(..))
 import qualified Data.Monoid                             as Mono
 import qualified Data.Set                             as S
@@ -1127,33 +1130,66 @@ safePartialAtomValuation ctxt sys =
 -- | @impliedFormulas se imp@ returns the list of guarded formulas that are
 -- implied by @se@.
 impliedFormulas :: MaudeHandle -> System -> LNGuarded -> [LNGuarded]
-impliedFormulas hnd sys gf0 = res
+impliedFormulas hnd sys = fst . impliedFormulasWithKU hnd sys False
+
+-- | Optionally collect KU patterns after applying the bindings from the
+-- preceding guards. A pattern can require a hidden AC part even when no
+-- explicit action matches, so collect it before trying the action.
+impliedFormulasWithKU :: MaudeHandle -> System -> Bool -> LNGuarded
+                      -> ([LNGuarded], [SkTerm])
+impliedFormulasWithKU hnd sys collect gf0 = res
   where
     res = case (openGuarded gf `evalFresh` avoid gf) of
-      Just (All, _vs, antecedent, succedent) -> do
-        let (actionsEqs, otherAtoms) = first sortGAtoms . partitionEithers $
-                                        map prepare antecedent
-            succedent'               = gall [] otherAtoms succedent
-        subst <- candidateSubsts emptySubst actionsEqs
-        return $ unskolemizeLNGuarded $ applySkGuarded subst succedent'
+      Just (All, vs, antecedent, succedent) ->
+        let (guards, other) = partition isGuard antecedent
+            otherAtoms = map (fmap (fmapTerm (fmap Free))) other
+            ordered | collect && any (isJust . groupGuard) guards
+                    , Right gs <- orderGuards vs (sortOn priority guards) = map atomToGAtom gs
+                    | otherwise = sortGAtoms (map atomToGAtom guards)
+            succedent' = gall [] otherAtoms succedent
+            instantiate subst = unskolemizeLNGuarded (applySkGuarded subst succedent')
+        in first (map instantiate) $ partitionEithers $ candidateSubsts emptySubst ordered
       -- Non-universal safety assumptions still need ordinary formula
       -- reduction (including F, ground atoms, and Boolean combinations).
       -- Do not force existential reusable lemmas into every proof state.
-      _ -> [gf0 | isSafetyFormula gf0]
+      _ -> ([gf0 | isSafetyFormula gf0], [])
     gf = skolemizeGuarded gf0
 
-    prepare (Action i fa) = Left  (GAction i fa)
-    prepare (EqE s t)     = Left  (GEqE s t)
-    prepare ato           = Right (fmap (fmapTerm (fmap Free)) ato)
+    isGuard (EqE _ _) = True
+    isGuard a         = isActionAtom a
+
+    -- Prefer simple bindings before AC matching, and structured KU
+    -- messages before a bare variable. orderGuards defers each equality
+    -- until at least one side is bound.
+    priority (EqE (viewTerm -> Lit _) (viewTerm -> Lit _)) = 0 :: Int
+    priority (EqE _ _) = 2
+    priority a = case groupGuard a of
+        Nothing                    -> 1  -- explicit action
+        Just (viewTerm -> Lit _)   -> 4  -- any group
+        Just _                     -> 3  -- union or product
+
+    groupGuard (Action t fa) = hiddenPattern (t, fa)
+    groupGuard _             = Nothing
+
+    -- A fresh witness cannot match a timepoint bound by an earlier guard.
+    hiddenPattern (t, Fact KUFact _ [m])
+      | not (null (frees t)) && groupPattern m = Just m
+    hiddenPattern _ = Nothing
+    groupPattern (viewTerm -> Lit (Var v)) = lvarSort v == LSortMsg
+    groupPattern m                         = isJust (kuGroup m)
 
     sysActions = do (i, fa) <- allActions sys
                     return (skolemizeTerm (varTerm i), skolemizeFact fa)
 
-    candidateSubsts subst []               = return subst
-    candidateSubsts subst ((GAction a fa):as) = do
-        sysAct <- sysActions
-        subst' <- (`runReader` hnd) $ matchAction sysAct (applySkAction subst (a, fa))
-        candidateSubsts (compose subst' subst) as
+    candidateSubsts subst [] = [Left subst]
+    candidateSubsts subst (GAction a fa : as) = observed ++ matches
+      where
+        pat = applySkAction subst (a, fa)
+        observed = [Right m | collect, Just m <- [hiddenPattern pat]]
+        matches = do
+            sysAct <- sysActions
+            subst' <- runReader (matchAction sysAct pat) hnd
+            candidateSubsts (compose subst' subst) as
     candidateSubsts subst ((GEqE s' t'):as)   = do
         let s = applySkTerm subst s'
             t = applySkTerm subst t'
@@ -1604,6 +1640,11 @@ allKUActions :: System -> [(NodeId, LNFact, LNTerm)]
 allKUActions sys = do
     (i, fa@(kFactView -> Just (UpK, m))) <- allActions sys
     return (i, fa, m)
+
+-- | Only AC constructors decomposed by insertAction admit regrouping.
+kuGroup :: Term a -> Maybe (ACSym, [Term a])
+kuGroup (viewTerm -> FApp (AC op) xs) | op == Union || op == Mult = Just (op, xs)
+kuGroup _ = Nothing
 
 -- | The standard actions, i.e., non-KU-actions.
 standardActionAtoms :: System -> [(NodeId, LNFact)]

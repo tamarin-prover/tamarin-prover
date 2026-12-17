@@ -43,6 +43,7 @@ module Theory.Constraint.Solver.Reduction (
   , insertEdges
   , insertChain
   , insertAction
+  , requireKU
   , insertLess
   , insertFormula
   , reducibleFormula
@@ -383,13 +384,15 @@ insertAction i fa@(Fact _ ann _) = do
                     return Unchanged
   where
     goal = ActionG i fa
-    -- Here we rely on the fact that the action is new. Otherwise, we might
-    -- loop due to generating new KU-nodes that are merged immediately.
-    requiresKU t = do
-      j <- freshLVar "vk" LSortNode
-      let faKU = kuFactAnn ann t
-      insertLess (LessAtom j i Adversary)
-      void (insertAction j faKU)
+    requiresKU = requireKU i ann
+
+-- | Require an argument of a constructor at a strictly earlier timepoint.
+-- KU uniqueness merges the fresh witness with any existing one.
+requireKU :: NodeId -> S.Set FactAnnotation -> LNTerm -> Reduction ()
+requireKU i ann t = do
+    j <- freshLVar "vk" LSortNode
+    insertLess (LessAtom j i Adversary)
+    void (insertAction j (kuFactAnn ann t))
 
 -- | Insert a 'Less' atom. @insertLess i j@ means that *i < j* is added.
 insertLess :: LessAtom -> Reduction ()

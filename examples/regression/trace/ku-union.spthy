@@ -1,0 +1,60 @@
+theory KUUnion
+begin
+
+builtins: multiset
+
+rule Select:
+  [] --[ Selected('a' ++ 'c') ]-> []
+
+lemma via_variable:
+  "All x #i. KU(x ++ 'b') @ i & x = ('a' ++ 'c')
+   ==> Ex #j. KU(x) @ j & j < i"
+
+lemma via_constant:
+  "All #i. KU('a' ++ 'b' ++ 'c') @ i
+   ==> Ex #j. KU('a' ++ 'c') @ j & j < i"
+
+lemma counterexample: exists-trace
+  "Ex #i. KU('a' ++ 'b' ++ 'c') @ i
+   & not (Ex #j. KU('a' ++ 'c') @ j & j < i)"
+
+lemma shared:
+  "All #i #j. KU('a' ++ 'b' ++ 'c') @ i & KU('a' ++ 'c' ++ 'd') @ j
+   ==> Ex #k. KU('a' ++ 'c') @ k & k < i & k < j"
+
+lemma distinct:
+  "All #i. KU('a' ++ 'b' ++ 'c') @ i & KU('a' ++ 'c') @ i ==> F"
+
+lemma repeated:
+  "All #i. KU('a' ++ 'b' ++ 'a' ++ 'c') @ i
+   ==> Ex #j. KU('a' ++ 'a' ++ 'c') @ j & j < i"
+
+lemma no_extra_copy:
+  "All #i. KU('a' ++ 'b' ++ 'c') @ i
+   ==> Ex #j. KU('a' ++ 'a') @ j & j < i"
+
+lemma no_self:
+  "All #i. KU('a' ++ 'b' ++ 'c') @ i
+   ==> Ex #j. KU('b' ++ 'c' ++ 'a') @ j & j < i"
+
+lemma open_pattern:
+  "All #i. KU('a' ++ 'b' ++ 'c') @ i
+   ==> Ex x #j. KU('a' ++ x) @ j & j < i"
+
+lemma selected:
+  "All #i #k. KU('a' ++ 'b' ++ 'c' ++ 'd') @ i & Selected('a' ++ 'c') @ k
+   ==> Ex x #j. KU(x) @ j & Selected(x) @ k & j < i"
+
+lemma split_union [reuse]:
+  "All x y #i. KU(x ++ y) @ i ==> Ex #j. KU(x) @ j & j < i"
+
+// Reusing split_union must preserve both verdicts.
+lemma via_reuse:
+  "All #i. KU('a' ++ 'b' ++ 'c') @ i
+   ==> Ex #j. KU('a' ++ 'c') @ j & j < i"
+
+lemma counterexample_reuse: exists-trace
+  "Ex #i. KU('a' ++ 'b' ++ 'c') @ i
+   & not (Ex #j. KU('a' ++ 'c') @ j & j < i)"
+
+end
