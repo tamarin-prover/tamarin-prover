@@ -27,11 +27,12 @@
       "name": "knowledge-guard",
       "args": [
         "--prove=public_constant",
-        "-DKUGUARD",
-        "--quit-on-warning"
+        "-DKUGUARD"
       ],
       "contains": [
-        "public_constant (exists-trace): analysis cannot be finished"
+        "public_constant (exists-trace): analysis cannot be finished",
+        "Restriction `no_c' uses KU.",
+        "WARNING: 1 wellformedness check failed!"
       ]
     }
   ]

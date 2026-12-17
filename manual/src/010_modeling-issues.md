@@ -265,6 +265,46 @@ protocol rules.
 Generally, it is good practice to double check that the facts that are used in
 the lemmas appear in the relevant protocol rules as actions.
 
+### KU and KD Facts in Lemmas and Restrictions ### {#sec:ku-kd-facts}
+
+Next, we use `KU` instead of `K` in the lemma `nonce_secret`.
+
+~~~~ {.tamarin slice="code_ERRORexamples/FirstTimeUser_Error9.spthy" lower=31 upper=33}
+~~~~
+
+We get the following warning:
+
+	/*
+	WARNING: the following wellformedness checks failed!
+
+	KU and KD facts in lemmas and restrictions
+	==========================================
+
+	The facts KU and KD are only defined by Tamarin's current algorithm. They
+	have no well-defined meaning in the semantics. Use K to specify properties,
+	and use KU and KD only in sources lemmas and reuse lemmas.
+
+	  Lemma `nonce_secret' uses KU.
+	*/
+
+The action fact `K` is defined by Tamarin's semantics: it is the action of the
+built-in rule `isend`, so `K(m) @ j` holds if the adversary sends the message
+`m` to the protocol at timepoint `j`. In contrast, `KU` and `KD` are only
+defined by the algorithm that Tamarin currently uses to construct proofs, so
+the meaning of a formula that uses them might change in future versions.
+Tamarin therefore reports each lemma and each restriction that uses `KU` or
+`KD`. To fix the warning, state the property with `K`, as in the original
+lemma `nonce_secret`.
+
+Lemmas marked `sources`, `reuse` or `diff_reuse` are exempt and may use `KU`
+and `KD` freely. If
+Tamarin verifies all lemmas, the properties that are stated with `K` hold
+independently of the exact meaning of `KU` and `KD`. Restrictions are never
+exempt, because a restriction changes the set of traces that every lemma is
+checked against. This includes
+[embedded restrictions](005_protocol-specification-rules.html#sec:embeddedrestrictions),
+which the warning lists under the name `Restr_<rule>_<n>`.
+
 ### Undeclared function symbols ###
 
 If we omit the line

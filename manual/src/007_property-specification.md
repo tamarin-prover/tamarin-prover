@@ -162,6 +162,14 @@ lemma secrecy:
     Secret(x) @i ==> not (Ex #j. K(x)@j)"
 ```
 
+Properties should refer to the adversary's knowledge using `K` only. The facts
+`KU` and `KD` are only defined by Tamarin's current algorithm: they have no
+well-defined meaning in the semantics, and their meaning might change in
+future versions. Tamarin therefore reports a wellformedness warning when a
+lemma or a restriction uses `KU` or `KD`. Lemmas marked `sources`, `reuse` or
+`diff_reuse` are exempt. See [KU and KD Facts in Lemmas and Restrictions](010_modeling-issues.html#sec:ku-kd-facts)
+for an example of the warning.
+
 **Example.** The following Tamarin theory specifies a simple
   one-message protocol. Agent `A` sends a message encrypted with agent
   `B`'s public key to `B`. Both agents claim secrecy of a message, but

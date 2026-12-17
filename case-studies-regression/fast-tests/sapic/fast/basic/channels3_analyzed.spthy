@@ -200,14 +200,25 @@ restriction in_event:
         (K( xp ) @ #t1) ⇒ (((#t1 < #t2) ∨ (#t1 = #t2)) ∨ (#t3 < #t1))))"
   */
 
-/* All wellformedness checks were successful. */
+/*
+WARNING: the following wellformedness checks failed!
+
+KU and KD facts in lemmas and restrictions
+==========================================
+
+The facts KU and KD are only defined by Tamarin's current algorithm. They
+have no well-defined meaning in the semantics. Use K to specify properties,
+and use KU and KD only in sources lemmas and reuse lemmas.
+
+  Lemma `not_secret' uses KU.
+*/
 
 /*
 Generated from:
 Tamarin version 1.13.0
 Maude version 3.5.1
-Git revision: 41bc81379b23681e7057314a5cf66a25c45e1986, branch: canonicalise-subst
-Compiled at: 2026-07-27 16:11:34.947223 UTC
+Git revision: 0e88fd511515efc0322c5ee99fa85352540c99a9 (with uncommited changes), branch: kukd-wfwarning
+Compiled at: 2026-12-17 11:57:11.139744679 UTC
 */
 
 end
@@ -219,7 +230,10 @@ summary of summaries:
 analyzed: examples/sapic/fast/basic/channels3.spthy
 
   output:          examples/sapic/fast/basic/channels3.spthy.tmp
-  processing time: 0.04s
+  processing time: 0.06s
+  
+  WARNING: 1 wellformedness check failed!
+           The analysis results might be wrong!
   
   not_secret (exists-trace): verified (4 steps)
   internal_comm (exists-trace): verified (3 steps)

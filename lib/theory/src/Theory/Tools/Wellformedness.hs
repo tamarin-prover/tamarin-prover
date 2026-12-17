@@ -55,6 +55,10 @@
 --
 --     2. no node variable is used in a message position and vice versa.
 --
+--     3. KU and KD facts are only used in sources and reuse lemmas, and not
+--        in restrictions.
+--     ==> knowledgeFactsReport
+--
 --
 module Theory.Tools.Wellformedness (
 
@@ -1019,6 +1023,49 @@ lemmaAttributeReportDiff thy = do
              text "cannot reuse 'exists-trace' lemmas"
            )
 
+-- | K is defined by the semantics, whereas KU and KD are only defined by the
+-- current constraint-solving algorithm. A formula stating a property or a
+-- restriction should therefore use K.
+knowledgeFactsCheck :: String -> Formula s c v -> WfErrorReport
+knowledgeFactsCheck header fm = do
+    guard $ not (null used)
+    return (topic, text $ header ++ " uses " ++ intercalate " and " used ++ ".")
+  where
+    tags  = factTag <$> formulaFacts fm
+    used  = [ "KU" | KUFact `elem` tags ] ++ [ "KD" | KDFact `elem` tags ]
+    topic = underlineTopic "KU and KD facts in lemmas and restrictions" ++ "\n" ++
+      "The facts KU and KD are only defined by Tamarin's current algorithm. They\n" ++
+      "have no well-defined meaning in the semantics. Use K to specify properties,\n" ++
+      "and use KU and KD only in sources lemmas and reuse lemmas.\n"
+
+-- | Sources and reuse lemmas only help to prove other lemmas, so they may use
+-- KU and KD.
+isHelperLemma :: ProtoLemma f p -> Bool
+isHelperLemma lem =
+    any (`elem` [SourceLemma, ReuseLemma, ReuseDiffLemma]) (get lAttributes lem)
+
+knowledgeFactsReport :: OpenTranslatedTheory -> WfErrorReport
+knowledgeFactsReport thy = lemmas ++ restrictions
+  where
+    lemmas = do
+        lem <- theoryLemmas thy
+        guard $ not (isHelperLemma lem)
+        knowledgeFactsCheck ("Lemma " ++ quote (get lName lem)) (get lFormula lem)
+    restrictions = do
+        rstr <- theoryRestrictions thy
+        knowledgeFactsCheck ("Restriction " ++ quote (get rstrName rstr)) (get rstrFormula rstr)
+
+knowledgeFactsReportDiff :: OpenDiffTheory -> WfErrorReport
+knowledgeFactsReportDiff thy = lemmas ++ restrictions
+  where
+    lemmas = do
+        (s, lem) <- diffTheoryLemmas thy
+        guard $ not (isHelperLemma lem)
+        knowledgeFactsCheck (show s ++ " Lemma " ++ quote (get lName lem)) (get lFormula lem)
+    restrictions = do
+        (s, rstr) <- diffTheoryRestrictions thy
+        knowledgeFactsCheck (show s ++ " Restriction " ++ quote (get rstrName rstr)) (get rstrFormula rstr)
+
 
 -- Ordinary formulas quantify messages, nodes and naturals. Pattern exclusion
 -- also needs the pattern's name sorts: widening a fresh/public variable to a
@@ -1383,6 +1430,7 @@ checkWellformednessDiff thy sig = -- trace ("checkWellformednessDiff: " ++ show 
 --     , ruleNameReportDiff
     , formulaReportsDiff
     , lemmaAttributeReportDiff
+    , knowledgeFactsReportDiff
     , multRestrictedReportDiff
     , natWellSortedReportDiff
     ] ++ (if not (isUserMarkedConvergentDiff thy) then checkDiffEquationsSubtermConvergence thy else [])
@@ -1401,6 +1449,7 @@ checkWellformedness incompleteMSRs thy sig = concatMap ($ thy) (
     , factReports incompleteMSRs
     , formulaReports
     , lemmaAttributeReport
+    , knowledgeFactsReport
     , multRestrictedReport
     , natWellSortedReport
     ]
