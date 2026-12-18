@@ -72,7 +72,8 @@ functionValue = many $ noneOf "\"" --forbid using " char in parameter
 function :: Parser ((AnnotatedGoal, ProofContext, System) -> Bool, String)
 function = do
     f <- identifier
-    param <- many1 $ doubleQuoted functionValue
+    -- Only the closing quote may consume trailing whitespace.
+    param <- many1 $ between (char '"') (symbol "\"") functionValue
     return $ (nameToFunction (f,param), f++" \""++intercalate "\" \"" param++"\"")
 
 functionNot :: ((AnnotatedGoal, ProofContext, System) -> Bool, String) -> ((AnnotatedGoal, ProofContext, System) -> Bool, String)

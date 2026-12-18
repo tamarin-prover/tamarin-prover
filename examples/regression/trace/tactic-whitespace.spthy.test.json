@@ -1,0 +1,17 @@
+{
+  "tests": [
+    {
+      "name": "saved-tactic-whitespace",
+      "args": [
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "contains": [
+        "regex \".*!KU\\( KDF\\(<Ksession.*\"",
+        "regex \"a  b\" & not regex \"x | y\"",
+        "defaultNoise \"a  b\" \"diff\"",
+        "regex \"  leading and trailing  \" | regex \"a & b not c\""
+      ]
+    }
+  ]
+}

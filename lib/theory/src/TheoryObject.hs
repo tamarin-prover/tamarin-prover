@@ -156,6 +156,7 @@ import Data.Label as L
 import Data.Label.Poly qualified
 import Data.Label.Total qualified as Data.Label.Point
 import Data.List
+import Data.List.Split (splitOn)
 import Data.Maybe
 import Data.Set qualified as S
 import GHC.Generics
@@ -941,21 +942,19 @@ prettyTactic tactic =
     <> space
     <> (char $ goalRankingToChar $ _presort tactic)
       $-$ sep
-        [ ppTabTab "prio" (map stringRankingPrio $ _prios tactic) (map stringsPrio $ _prios tactic),
-          ppTabTab "deprio" (map stringRankingDeprio $ _deprios tactic) (map stringsDeprio $ _deprios tactic)
+        [ vcat [ppBlock kwPrio (stringRankingPrio p) (stringsPrio p) | p <- _prios tactic],
+          vcat [ppBlock kwDeprio (stringRankingDeprio p) (stringsDeprio p) | p <- _deprios tactic]
         ]
   where
-    -- pretty print for a prio block
-    ppTab "prio" (rankingName, xs) = kwPrio <> colon <> space <> braces (text rankingName) $-$ (nest 2 $ vcat $ map prettify (map words xs))
-    ppTab "deprio" (rankingName, xs) = kwDeprio <> colon <> space <> braces (text rankingName) $-$ (nest 2 $ vcat $ map prettify (map words xs))
-    ppTab _ _ = emptyDoc
+    ppBlock keywordDoc rankingName xs =
+      keywordDoc <> colon <> space <> braces (text rankingName)
+        $-$ nest 2 (vcat $ map prettify xs)
 
-    ppTabTab _ _ [] = emptyDoc
-    ppTabTab param rankingName listFunctions = vcat (map (ppTab param) (zip rankingName listFunctions))
-
-    prettify :: (HighlightDocument d) => [String] -> d
-    prettify [] = emptyDoc
-    prettify ("|" : t) = (operator_ " | ") <> prettify t -- if (s == "|") || (s == "&") || (s == "not") then (operator_ s) <> prettify t else text s <> prettify t
-    prettify ("&" : t) = (operator_ " & ") <> prettify t
-    prettify ("not" : t) = (operator_ "not ") <> prettify t
-    prettify (s : t) = text s <> prettify t
+    -- The parser stores formatted expressions and forbids quotes in arguments.
+    -- Highlight operators only between arguments, preserving each argument verbatim.
+    prettify :: HighlightDocument d => String -> d
+    prettify = hcat . zipWith ($) (cycle [syntax, doubleQuotes . text]) . splitOn "\""
+      where
+        syntax = hcat . intersperse space . map token . splitOn " "
+        token s | s `elem` ["|", "&", "not"] = operator_ s
+                | otherwise = text s
