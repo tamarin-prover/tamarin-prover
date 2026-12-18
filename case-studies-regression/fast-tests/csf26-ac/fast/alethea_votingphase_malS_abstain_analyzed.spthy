@@ -19,507 +19,507 @@ equations:
 tactic: functional
 presort: C
 prio: {id}
-  regex"'proofV'"
+  regex "'proofV'"
 prio: {id}
-  regex"'proofY'"
+  regex "'proofY'"
 prio: {id}
-  regex"PeqP"
+  regex "PeqP"
 prio: {id}
-  regex"'BB',<'codes"
+  regex "'BB',<'codes"
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"BB_C"
+  regex "BB_C"
 prio: {id}
-  regex"codeBBOther"
+  regex "codeBBOther"
 prio: {id}
-  regex"In_S\('H"
+  regex "In_S\('H"
 prio: {id}
-  regex"In_S\($D"
+  regex "In_S\($D"
 prio: {id}
-  regex"AgSt"
+  regex "AgSt"
 prio: {id}
-  regex"BB_"
+  regex "BB_"
 prio: {id}
-  regex"In_A\('BB"
+  regex "In_A\('BB"
 prio: {id}
-  regex"!KU\(~r"
+  regex "!KU\(~r"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: indivVerif
 presort: C
 prio: {id}
-  regex"AgSt_H"
+  regex "AgSt_H"
 prio: {id}
-  regex"In_A\('S',<'codes'"
+  regex "In_A\('S',<'codes'"
 prio: {id}
-  regex"In_A\('BB',<'codes'"
+  regex "In_A\('BB',<'codes'"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v1
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v2
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v3
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v4
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v5
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v6
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v7
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofV_v8
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofV'"
+  regex "proofV'"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v1
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v2
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v3
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v4
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v5
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v6
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v7
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 tactic: Universal_VerProofY_v8
 presort: S
 prio: {id}
-  regex"!KU\(~skS"
+  regex "!KU\(~skS"
 prio: {id}
-  regex"In_S\('H1','D1',vote"
+  regex "In_S\('H1','D1',vote"
 prio: {id}
-  regex"In_S\('H2','D2',vote"
+  regex "In_S\('H2','D2',vote"
 prio: {id}
-  regex"PeqPVote"
+  regex "PeqPVote"
 prio: {id}
-  regex"AgSt_Au\("
+  regex "AgSt_Au\("
 prio: {id}
-  regex"'codes'"
+  regex "'codes'"
 prio: {id}
-  regex"proofY'"
+  regex "proofY'"
 prio: {id}
-  regex"PeqPY"
+  regex "PeqPY"
 prio: {id}
-  regex"In_S"
+  regex "In_S"
 prio: {id}
-  regex"In_A"
+  regex "In_A"
 prio: {id}
-  regex"In_S\('H1'"
+  regex "In_S\('H1'"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"cp\("
+  regex "cp\("
 
 rule (modulo E) ChanOut_S:
    [ Out_S( $A, $B, x ) ]

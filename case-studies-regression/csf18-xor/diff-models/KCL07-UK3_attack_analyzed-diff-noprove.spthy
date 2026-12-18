@@ -11,15 +11,15 @@ equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
 tactic: recentalive_tag
 presort: C
 prio: {id}
-  regex".*TagRun\(.*"
+  regex ".*TagRun\(.*"
 prio: {id}
-  regex".*Tag\(.*"
+  regex ".*Tag\(.*"
 tactic: Observational_equivalence
 presort: C
 prio: {id}
-  regex".*TagRun\(.*"
+  regex ".*TagRun\(.*"
 prio: {id}
-  regex".*Tag\(.*"
+  regex ".*Tag\(.*"
 
 rule (modulo E) Setup:
    [ Fr( ~k1 ), Fr( ~id1 ), Fr( ~k2 ), Fr( ~id2 ) ]

@@ -1,0 +1,16 @@
+theory PrettyTactic
+begin
+
+tactic: whitespace
+presort: S
+prio:
+  regex ".*!KU\( KDF\(<Ksession.*"
+  regex "a  b" & not regex "x | y"
+  defaultNoise "a  b" "diff"
+deprio:
+  regex "  leading and trailing  " | regex "a & b not c"
+
+rule R: [] --[ A() ]-> []
+lemma test: exists-trace "Ex #i. A() @ i"
+
+end

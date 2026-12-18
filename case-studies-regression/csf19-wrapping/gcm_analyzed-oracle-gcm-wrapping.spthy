@@ -18,20 +18,20 @@ equations:
 tactic: Counter_Monotonicity
 presort: s
 prio: {id}
-  regex"∀.*=""""" | regex"=""zeyiufglgofzff""" | regex"<""""" | regex"last\("""""
-  regex"DCtrIs\(d,C"""""
+  regex "∀.* = " "" "" | regex " = " "zeyiufglgofzff" "" | regex " < " "" "" | regex "last\(" "" ""
+  regex "DCtrIs\( d, C" "" ""
 prio: {id}
-  regex"DCtr""""mimou"
+  regex "DCtr" "" "mimou"
 tactic: IV_Uniqueness
 presort: s
 prio: {id}
-  regex"=""""" | regex"<""""" | regex"last\("""""
+  regex " = " "" "" | regex " < " "" "" | regex "last\(" "" ""
 prio: {id}
-  regex"IV\("""""
+  regex "IV\( " "" ""
 tactic: Key_IntegrityAndConfidentiality
 presort: s
 prio: {id}
-  regex"CreateKey\(ek,"""""
+  regex "CreateKey\( ek," "" ""
 
 /* looping facts with injective instances: DCtr/2 */
 

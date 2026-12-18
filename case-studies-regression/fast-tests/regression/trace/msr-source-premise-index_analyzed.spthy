@@ -10,11 +10,11 @@ equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
 tactic: prem1
 presort: S
 prio: {id}
-  regex"▶₁"
+  regex "▶₁"
 tactic: prem2
 presort: S
 prio: {id}
-  regex"▶₂"
+  regex "▶₂"
 
 rule (modulo E) Create:
    [ Fr( ~x ) ] --[ Cr( ~x ) ]-> [ S( ~x ), !Permit( ~x ) ]

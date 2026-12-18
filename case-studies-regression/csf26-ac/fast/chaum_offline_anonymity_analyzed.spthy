@@ -19,19 +19,19 @@ equations:
 tactic: coins
 presort: s
 prio: {id}
-  regex"!St_C_1"
+  regex "!St_C_1"
 prio: {id}
-  regex"!Bank_Pk"
+  regex "!Bank_Pk"
 prio: {id}
-  regex"\(last"
+  regex "\(last"
 prio: {id}
-  regex"splitEqs"
+  regex "splitEqs"
 prio: {id}
-  regex"Mint"
+  regex "Mint"
 prio: {id}
-  regex"~~>"
+  regex "~~>"
 prio: {id}
-  regex"!KU\(~r"
+  regex "!KU\(~r"
 
 rule (modulo E) Register_Corrupted_Bank_pk:
    [ Fr( ~ltkB ) ]

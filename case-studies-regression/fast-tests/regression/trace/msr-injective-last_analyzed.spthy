@@ -10,9 +10,9 @@ equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
 tactic: prem
 presort: S
 prio: {id}
-  regex"last\(#j\)"
+  regex "last\(#j\)"
 prio: {id}
-  regex"▶₀#j"
+  regex "▶₀ #j"
 
 /* looping facts with injective instances: S/1 */
 
