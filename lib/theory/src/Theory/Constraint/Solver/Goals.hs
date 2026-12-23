@@ -346,7 +346,7 @@ solveChain rules (c, p) = do
     -- to dpmult KD premise, and no edge from dpmult to demap KD premise
     -- (this condition replaces the exp/noexp tags)
     -- no more than the allowed consecutive rule applications
-    -- no consecutive deconstruction rules for NDC functions
+    -- no consecutive deconstruction rules for one NDC function
     forbiddenEdge :: Bool -> RuleACInst -> RuleACInst -> Bool
     forbiddenEdge isDiffProof cRule pRule = (isDExpRule   cRule && isDExpRule  pRule)  ||
                                 (isDPMultRule cRule && isDPMultRule pRule) ||

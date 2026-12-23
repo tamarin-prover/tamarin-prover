@@ -1,0 +1,25 @@
+theory SoundnessNdcTwoSymbols
+begin
+
+// Two exclusive-or-like symbols, each with the NDC property. Deconstruction
+// rules of one symbol never need to follow each other, but a rule of xb may
+// have to follow a rule of xa.
+functions: xa/2 [AC,NDC], za/0, xb/2 [AC,NDC], zb/0
+equations:
+    xa(xa(x, y), x) = y, xa(x, x) = za, xa(x, za) = x,
+    xb(xb(x, y), x) = y, xb(x, x) = zb, xb(x, zb) = x
+
+// The adversary receives m = xa(~a, xb(~b, ~s)), ~a and ~b:
+// xa(m, ~a) = xb(~b, ~s) and xb(xb(~b, ~s), ~b) = ~s.
+rule R:
+  [ Fr(~a), Fr(~b), Fr(~s) ]
+  --[ Sec(~s) ]->
+  [ Out(xa(~a, xb(~b, ~s))), Out(~a), Out(~b) ]
+
+lemma secret: all-traces
+  "All s #i #j. Sec(s)@i & K(s)@j ==> F"
+
+lemma attack: exists-trace
+  "Ex s #i #j. Sec(s)@i & K(s)@j"
+
+end

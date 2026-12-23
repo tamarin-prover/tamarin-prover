@@ -1,0 +1,15 @@
+{
+  "tests": [
+    {
+      "name": "ndc-edge-between-two-symbols",
+      "args": [
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "contains": [
+        "secret (all-traces): falsified - found trace",
+        "attack (exists-trace): verified"
+      ]
+    }
+  ]
+}

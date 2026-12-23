@@ -516,12 +516,16 @@ isDExpRule   = isDRule expSymString
 isDPMultRule = isDRule pmultSymString
 isDEMapRule  = isDRule emapSymString
 
-isNDCRule :: HasRuleName r => r -> Maybe NDCstate
+-- | The head function of a deconstruction rule if it has the NDC property.
+-- The property is established for chains of one symbol's rules, so callers
+-- comparing two rules must compare the symbols.
+isNDCRule :: HasRuleName r => r -> Maybe FunSym
 isNDCRule ru = case ruleName ru of
-    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCFunSym f -> Just IsNDC
+    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCFunSym f -> Just f
     _                                                  -> Nothing
 
-isNDCDiffRule :: HasRuleName r => r -> Maybe NDCstate
+-- | 'isNDCRule' for the NDC property in diff mode.
+isNDCDiffRule :: HasRuleName r => r -> Maybe FunSym
 isNDCDiffRule ru = case ruleName ru of
-    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCDiffFunSym f -> Just IsNDCDiff
+    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCDiffFunSym f -> Just f
     _                                                  -> Nothing
