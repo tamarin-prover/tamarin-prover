@@ -1,0 +1,14 @@
+theory SoundnessAcPrivate
+begin
+
+// Both arguments of f are message variables, but the adversary cannot
+// construct f(x,y) and no rule ever outputs an application of f.
+functions: f/2 [AC, private]
+
+rule Receive:
+  [ In(z) ] --[ Got(z) ]-> [ ]
+
+lemma never_f:
+  "All x y #i. Got(f(x,y))@i ==> F"
+
+end

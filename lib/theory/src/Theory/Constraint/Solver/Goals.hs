@@ -79,7 +79,6 @@ openGoals ctxt sys = do
                     || (isMsgVar m && Nothing == M.lookup i (get sNodes sys))
                     || sortOfLNTerm m == LSortPub
                     || sortOfLNTerm m == LSortNat
-                    || isTrivialACFunSymTerm m -- do not solve actions that consist of an AC symbol where all arguments are simple msg variables, important for soundness
                     -- handled by 'insertAction'
                     || isPair m || isInverse m || isProduct m
                     || isUnion m || isNullaryPublicFunction m
