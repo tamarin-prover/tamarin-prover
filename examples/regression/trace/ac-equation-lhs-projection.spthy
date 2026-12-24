@@ -1,0 +1,20 @@
+theory AcEquationLhsProjection
+begin
+
+// A projection out of a sum needs no rule for sums built from parts: every
+// part of a received sum is deducible on its own. No warning.
+functions: part/1, u/2 [AC], h/1
+equations: part(u(x, y)) = x
+
+rule R:
+  [ Fr(~a), Fr(~b), Fr(~c), Fr(~d), Fr(~k) ]
+  --[ Sum(u(~b,~d)), Hid(~k) ]->
+  [ Out(u(~a,~b)), Out(u(~c,~d)), Out(h(~k)) ]
+
+lemma parts: exists-trace
+  "Ex s #i #j. Sum(s)@i & K(s)@j"
+
+lemma hidden: all-traces
+  "All s #i #j. Hid(s)@i & K(s)@j ==> F"
+
+end

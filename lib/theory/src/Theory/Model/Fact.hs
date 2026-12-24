@@ -49,7 +49,6 @@ module Theory.Model.Fact (
   , isNoSourcesFact
   , isTrivialKUFact
   , isNearlyTrivialKUFact
-  , isNearlyTrivialACKUFact
 
   , DirTag(..)
   , kuFact
@@ -248,11 +247,6 @@ isTrivialKUFact _                   = False
 isNearlyTrivialKUFact :: FunSym -> LNFact -> Bool
 isNearlyTrivialKUFact s (Fact KUFact _ [t]) = isTrivialFunSymTerm t s
 isNearlyTrivialKUFact _ _                   = False
-
--- | True if the fact is a "nearly" trivial KU-fact, i.e., contains a AC operator where all arguments are simple msg variables.
-isNearlyTrivialACKUFact :: LNFact -> Bool
-isNearlyTrivialACKUFact (Fact KUFact _ [t]) = isTrivialACFunSymTerm t
-isNearlyTrivialACKUFact _                   = False
 
 -- | True if the fact is a KD-fact.
 isKDFact :: LNFact -> Bool

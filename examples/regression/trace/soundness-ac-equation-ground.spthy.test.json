@@ -1,0 +1,31 @@
+{
+  "tests": [
+    {
+      "name": "private-ground-ac-result",
+      "args": [
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "exit_code": 1,
+      "contains": [
+        "AC symbols in equations\n=======================",
+        "chk(",
+        "recover("
+      ]
+    },
+    {
+      "name": "private-ground-ac-result-diff",
+      "args": [
+        "--diff",
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "exit_code": 1,
+      "contains": [
+        "AC symbols in equations\n=======================",
+        "chk(",
+        "recover("
+      ]
+    }
+  ]
+}

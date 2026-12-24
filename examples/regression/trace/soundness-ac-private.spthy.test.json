@@ -1,0 +1,14 @@
+{
+  "tests": [
+    {
+      "name": "private-ac-variable-goal",
+      "args": [
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "contains": [
+        "never_f (all-traces): verified"
+      ]
+    }
+  ]
+}

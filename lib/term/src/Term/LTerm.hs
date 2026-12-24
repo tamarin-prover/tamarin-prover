@@ -55,7 +55,6 @@ module Term.LTerm (
   , isPubConst
   , isSimpleTerm
   , isTrivialFunSymTerm
-  , isTrivialACFunSymTerm
   , getVar
   , getMsgVar
   , freshToConst
@@ -413,11 +412,6 @@ isSimpleTerm t =
 isTrivialFunSymTerm :: LNTerm -> FunSym -> Bool
 isTrivialFunSymTerm (viewTerm -> FApp f t) sym = f == sym && all isMsgVar t
 isTrivialFunSymTerm _                      _   = False
-
--- | True if the term is a given function term with only message variables as arguments
-isTrivialACFunSymTerm :: LNTerm -> Bool
-isTrivialACFunSymTerm (viewTerm -> FApp (AC _) t) = all isMsgVar t
-isTrivialACFunSymTerm _                           = False
 
 
 -- | 'True' iff no instance of this term contains fresh names or private function symbols.

@@ -79,7 +79,6 @@ openGoals ctxt sys = do
                     || (isMsgVar m && Nothing == M.lookup i (get sNodes sys))
                     || sortOfLNTerm m == LSortPub
                     || sortOfLNTerm m == LSortNat
-                    || isTrivialACFunSymTerm m -- do not solve actions that consist of an AC symbol where all arguments are simple msg variables, important for soundness
                     -- handled by 'insertAction'
                     || isPair m || isInverse m || isProduct m
                     || isUnion m || isNullaryPublicFunction m
@@ -346,7 +345,7 @@ solveChain rules (c, p) = do
     -- to dpmult KD premise, and no edge from dpmult to demap KD premise
     -- (this condition replaces the exp/noexp tags)
     -- no more than the allowed consecutive rule applications
-    -- no consecutive deconstruction rules for NDC functions
+    -- no consecutive deconstruction rules for one NDC function
     forbiddenEdge :: Bool -> RuleACInst -> RuleACInst -> Bool
     forbiddenEdge isDiffProof cRule pRule = (isDExpRule   cRule && isDExpRule  pRule)  ||
                                 (isDPMultRule cRule && isDPMultRule pRule) ||

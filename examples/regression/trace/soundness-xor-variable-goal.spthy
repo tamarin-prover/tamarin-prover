@@ -1,0 +1,19 @@
+theory SoundnessXorVariableGoal
+begin
+
+builtins: xor
+
+// ~s is never output, so the lemma holds. A constraint system that still has
+// a KU goal for an exclusive-or of two message variables is not solved, and
+// must not be reported as a trace. The search for this theory does not
+// terminate, so the test bounds its depth: there is no trace within it.
+rule Gen:
+  [ Fr(~s) ] --[ Sec(~s) ]-> [ ]
+
+rule AttXor:
+  [ In(x), In(y) ] --> [ Out(x XOR y) ]
+
+lemma secret: all-traces
+  "All s #i #j. Sec(s)@i & K(s)@j ==> F"
+
+end

@@ -12,6 +12,7 @@ module Theory.Tools.IntruderRules (
     subtermConstructorRules
   , destructionRulesAC
   , destructionRulesNoEq
+  , destructionRulesWithWarnings
   , dhIntruderRules
   , bpIntruderRules
   , xorIntruderRules
@@ -159,6 +160,48 @@ destructionRules bool (CtxtStRule lhs (StRhs (pos:posit) rhs))
            ++ destructionRules bool (CtxtStRule lhs (StRhs posit rhs))
 destructionRules _ _ = []
 
+-- | True if the walk of 'destructionRules' to the right-hand side meets a
+-- user AC application, below the top of the left-hand side, whose
+-- constructed instances the rules do not cover. The rules for such an
+-- application @f(as)@ cover an instance that is known by KD as a whole or
+-- was built from the instances of @as@. The adversary builds a sum from any
+-- known messages, and the pattern may cut across them: @f(f(a,b), f(c,d))@
+-- is an instance of @f(x,y)@ with @x = f(a,c)@, and then @y = f(b,d)@ is
+-- neither part of a message known by KD nor one of the messages the sum was
+-- built from.
+--
+-- Exempt are the operands of a top of the same symbol (narrowing the generic
+-- destructor already distributes that sum) and a projection: @f(x,y)@ with
+-- the right-hand side @y@ and a variable @x@ that occurs nowhere else.
+acCut :: CtxtStRule -> Bool
+acCut (CtxtStRule lhs (StRhs poss rhs)) = (frees rhs /= [] || privateResult rhs) && any (go [] Nothing lhs) poss
+  where
+    -- 'containsPrivate' only recognises private free symbols.
+    privateResult (viewTerm -> FApp (AC (ACfct (_,(Private,_,_)))) _) = True
+    privateResult t@(viewTerm -> FApp _ args) = isPrivateFunction t || any privateResult args
+    privateResult _ = False
+
+    go :: [LNTerm] -> Maybe FunSym -> LNTerm -> Position -> Bool
+    -- For a ground result, positionsNonVar can end at the AC symbol
+    -- itself when all its operands are variables.
+    go _ (Just parent) (viewTerm -> FApp fun _) [] = public fun && isUserAC fun && parent /= fun
+    go uprems parent (viewTerm -> FApp fun as) (i:p)
+      | public fun = cut || (not (null p && frees rhs /= []) && go (uprems ++ others) (Just fun) (as!!i) p)
+      where
+        others = [ t | (j, t) <- zip [0..] as, i /= j ]
+        cut = isUserAC fun && maybe False (/= fun) parent && not projection
+        projection = case others of
+            [x] -> as!!i == rhs && isMsgVar rhs && isMsgVar x && x /= rhs
+                     && all (`notElem` frees uprems) (frees x)
+            _   -> False
+    go _ _ _ _ = False
+
+    public (NoEq (_,(_,Public,_,_)))      = True
+    public (AC (ACfct (_,(Public,_,_))))  = True
+    public _                              = False
+    isUserAC (AC (ACfct _)) = True
+    isUserAC _              = False
+
 -- returns all equations with private constructors on the RHS
 privateConstructorEquations :: [CtxtStRule] -> [(LNTerm, FunSym)]
 privateConstructorEquations rs = case rs of
@@ -228,33 +271,51 @@ constructionRules fSig =
     concfactNoEQ f k = kuFact (m f k)
     concfactAC f = kuFact (mAC f)
 
+-- | Share the Maude variants between rule generation and the wellformedness
+-- warning. Only the rules for free symbols need application bounds.
+destructionRulesWithWarnings :: Bool -> ACfctFunSig -> NoEqFunSig
+                             -> WithMaude ([IntrRuleAC], [(LNTerm, LNTerm)])
+destructionRulesWithWarnings diff acSyms freeSyms = reader $ \hnd ->
+    -- Inspect private ground results for the warning before excluding
+    -- ground conclusions from trace-mode deconstruction rules.
+    let keepGround = diff || not (S.null acSyms)
+        acRules = contexts (destructorVariantsAC keepGround acSyms hnd)
+        freeRules = contexts (destructorVariantsNoEq keepGround freeSyms hnd)
+        generate = minimizeIntruderRules diff hnd . concatMap (destructionRules diff) . filter usable
+        usable (CtxtStRule _ (StRhs _ rhs)) = diff || not (null (frees rhs))
+        cuts = nub [ (lhs, rhs)
+                   | not (S.null acSyms)
+                   , rule@(CtxtStRule lhs (StRhs _ rhs)) <- acRules ++ freeRules
+                   , acCut rule ]
+    in (generate acRules ++ map (maxApplications hnd) (generate freeRules), cuts)
+  where
+    contexts variants =
+        [ context
+        | (f, rules) <- variants
+        , Rule (DestrRule _ _ _ _ _) ((Fact KDFact _ [t]):prems) [Fact KDFact _ [rhs]] _ _ <- rules
+        , let lhs = FAPP f (t : foldMap getFactTerms prems)
+        , Just context <- [rRuleToCtxtStRule (lhs `RRule` rhs)] ]
+
 destructionRulesAC :: Bool -> ACfctFunSig -> WithMaude [IntrRuleAC]
-destructionRulesAC diff fSig = reader $ \hnd -> minimizeIntruderRules diff hnd $
-    concatMap (decomposeNotSubterm diff . variantsIntruderAux hnd id True diff) [ (AC (ACfct f),createRule s f) | f@(s,(Public,_,_)) <- S.toList fSig, s `notElem` builtInDestrRule ]
+destructionRulesAC diff syms = fst <$> destructionRulesWithWarnings diff syms S.empty
+
+destructionRulesNoEq :: Bool -> NoEqFunSig -> WithMaude [IntrRuleAC]
+destructionRulesNoEq diff syms = fst <$> destructionRulesWithWarnings diff S.empty syms
+
+-- | The variants of the generic deconstruction rule of every public user AC symbol.
+destructorVariantsAC :: Bool -> ACfctFunSig -> MaudeHandle -> [(FunSym,[IntrRuleAC])]
+destructorVariantsAC keepGround fSig hnd =
+    map (fmap (variantsIntruder hnd id True keepGround)) [ (AC (ACfct f),createRule s f) | f@(s,(Public,_,_)) <- S.toList fSig, s `notElem` builtInDestrRule ]
   where
     createRule s f = Rule (DestrRule (append (pack "_") s) (-1) True True [AC (ACfct f)]) [kdFact (varTerm (LVar "x"  LSortMsg 0)), kuFact (varTerm (LVar "x"  LSortMsg 1))] [concfact] [concfact] []
       where vars     = take 2 [ varTerm (LVar "x"  LSortMsg i) | i <- [0..] ]
             mAC      = fAppACfct f vars
             concfact = kdFact mAC
 
-    variantsIntruderAux hnd fun b d (f,r) = (f,variantsIntruder hnd fun b d r)
-
-decomposeNotSubterm :: Bool -> (FunSym,[IntrRuleAC]) -> [IntrRuleAC]
-decomposeNotSubterm bool (f,((Rule (DestrRule _ _ _ _ _) ((Fact KDFact _ (lhs:_)):other_prems) [(Fact KDFact _ [tc])] _ _):rq)) =
-  case contextR of
-    Just context -> destructionRules bool context ++ decomposeNotSubterm bool (f,rq)
-    Nothing -> decomposeNotSubterm bool (f,rq)
-
-  where
-    contextR = rRuleToCtxtStRule (flhs `RRule` tc)
-    flhs = FAPP f (lhs:(foldMap getFactTerms other_prems))
-decomposeNotSubterm _ (_,[]) = []
-
--- | @destructionRulesNoEq diff fSig@ returns the destruction rules for the given
--- function signature @fSig@ (not AC cases)
-destructionRulesNoEq :: Bool -> NoEqFunSig -> WithMaude [IntrRuleAC]
-destructionRulesNoEq diff fSig = reader $ \hnd -> map (maxApplications hnd) . minimizeIntruderRules diff hnd $
-    concatMap (decomposeNotSubterm diff . variantsIntruderAux hnd id True diff) [ (NoEq f,createRule s f k) | f@(s,(k,Public,_,_)) <- S.toList fSig, s `notElem` builtInDestrRule ]
+-- | The variants of the generic deconstruction rule of every public free symbol.
+destructorVariantsNoEq :: Bool -> NoEqFunSig -> MaudeHandle -> [(FunSym,[IntrRuleAC])]
+destructorVariantsNoEq keepGround fSig hnd =
+    map (fmap (variantsIntruder hnd id True keepGround)) [ (NoEq f,createRule s f k) | f@(s,(k,Public,_,_)) <- S.toList fSig, s `notElem` builtInDestrRule ]
   where
     createRule s f k | k /= 0 = Rule (DestrRule (append (pack "_") s) (-1) True True [NoEq f]) ((kdFact (varTerm (LVar "x"  LSortMsg (toInteger (k-1))))):(take (k-1) (map kuFact vars))) [concfact] [concfact] []
     -- the two boolean are set by default to True : it's computed juste after
@@ -264,8 +325,6 @@ destructionRulesNoEq diff fSig = reader $ \hnd -> map (maxApplications hnd) . mi
     createRule s f 0 = Rule (DestrRule (append (pack "_") s) (-1) True True [NoEq f]) [] [concfact] [concfact] []
       where m        = fAppNoEq f []
             concfact = kdFact m
-
-    variantsIntruderAux hnd fun b d (f,r) = (f,variantsIntruder hnd fun b d r)
 
 -- | Compute maximum number of consecutive applications, implements N12
 maxApplications :: MaudeHandle -> IntrRuleAC -> IntrRuleAC
@@ -345,14 +404,13 @@ dhIntruderRules diff = reader $ \hnd -> minimizeIntruderRules diff hnd $
 -- | @variantsIntruder mh irule@ computes the deconstruction-variants
 -- of a given intruder rule @irule@
 variantsIntruder :: MaudeHandle -> ([LNSubstVFresh] -> [LNSubstVFresh]) -> Bool -> Bool -> IntrRuleAC -> [IntrRuleAC]
-variantsIntruder hnd minimizeVariants applyFilters diff ru = go [] $ reverse $ do
+variantsIntruder hnd minimizeVariants applyFilters keepGround ru = go [] $ reverse $ do
     let ruleTerms = concatMap factTerms
                               (get rPrems ru++get rConcs ru++get rActs ru)
     fsigma <- minimizeVariants $ computeVariants (fAppList ruleTerms) `runReader` hnd
     let sigma     = freshToFree fsigma `evalFreshAvoiding` ruleTerms
         ruvariant = normRule' (apply sigma ru) `runReader` hnd
-    guard (not applyFilters || (frees (get rConcs ruvariant) /= [] || diff) &&
-           -- ground terms are already deducible by applying construction rules
+    guard (not applyFilters || (frees (get rConcs ruvariant) /= [] || keepGround) &&
            (not applyFilters || ruvariant /= ru) &&
            -- this is a construction rule
            (get rConcs ruvariant) \\ (get rPrems ruvariant) /= []
@@ -516,12 +574,16 @@ isDExpRule   = isDRule expSymString
 isDPMultRule = isDRule pmultSymString
 isDEMapRule  = isDRule emapSymString
 
-isNDCRule :: HasRuleName r => r -> Maybe NDCstate
+-- | The head function of a deconstruction rule if it has the NDC property.
+-- The property is established for chains of one symbol's rules, so callers
+-- comparing two rules must compare the symbols.
+isNDCRule :: HasRuleName r => r -> Maybe FunSym
 isNDCRule ru = case ruleName ru of
-    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCFunSym f -> Just IsNDC
+    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCFunSym f -> Just f
     _                                                  -> Nothing
 
-isNDCDiffRule :: HasRuleName r => r -> Maybe NDCstate
+-- | 'isNDCRule' for the NDC property in diff mode.
+isNDCDiffRule :: HasRuleName r => r -> Maybe FunSym
 isNDCDiffRule ru = case ruleName ru of
-    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCDiffFunSym f -> Just IsNDCDiff
+    IntrInfo (DestrRule _ _ _ _ (f:_)) | isNDCDiffFunSym f -> Just f
     _                                                  -> Nothing

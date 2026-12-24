@@ -1,0 +1,15 @@
+{
+  "tests": [
+    {
+      "name": "no-trace-with-unsolved-xor-goal",
+      "args": [
+        "--prove",
+        "--bound=3",
+        "--quit-on-warning"
+      ],
+      "contains": [
+        "secret (all-traces): analysis incomplete"
+      ]
+    }
+  ]
+}

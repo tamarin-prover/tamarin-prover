@@ -1,0 +1,15 @@
+{
+  "tests": [
+    {
+      "name": "ac-projection-without-warning",
+      "args": [
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "contains": [
+        "parts (exists-trace): verified",
+        "hidden (all-traces): verified"
+      ]
+    }
+  ]
+}

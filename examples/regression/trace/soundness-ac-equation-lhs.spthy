@@ -1,0 +1,20 @@
+theory SoundnessAcEquationLhs
+begin
+
+// The deconstruction rule for chk is KD(f(x, y)), KU(x) --> KD(y): the sum
+// must be received as a whole. The adversary can also build it:
+// f(f(~a,~b), f(~c,~d)) = f(f(~a,~c), f(~b,~d)), so
+// chk(f(f(~a,~b), f(~c,~d)), f(~a,~c)) = f(~b,~d). No message deduction rule
+// covers this, and the lemma is verified although it is false. Tamarin warns.
+functions: chk/2, f/2 [AC]
+equations: chk(f(x, y), x) = y
+
+rule R:
+  [ Fr(~a), Fr(~b), Fr(~c), Fr(~d) ]
+  --[ Sec(f(~b,~d)) ]->
+  [ Out(f(~a,~b)), Out(f(~c,~d)), Out(f(~a,~c)) ]
+
+lemma secret: all-traces
+  "All s #i #j. Sec(s)@i & K(s)@j ==> F"
+
+end

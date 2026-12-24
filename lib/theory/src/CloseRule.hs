@@ -283,12 +283,12 @@ deductionCheck ocLimit satLimit sig intrR fact terms =
     tabProof1 = concatMap checkProofStatuses provenTheory1
     provenTheory1 = map (proveTheory (const True) defaultProver) closedTheory1
     closedTheory1 = map (\t -> closeTheoryWithMaude sig t False False) modifiedTheory1 -- no AutoSources
-    modifiedTheory1 = map (\s -> (addRules (newRules s) . addLemmas (newLemmas s) . addRestrictions [newRestriction0,newRestriction2]) emptyThy) setD
+    modifiedTheory1 = map (\s -> (addRules (newRules s) . addLemmas (newLemmas s) . addRestrictions [newRestriction0,newRestriction2,newRestrictionLeaf]) emptyThy) setD
 
     tabProof2 = concatMap checkProofStatuses provenTheory2
     provenTheory2 = map (proveTheory (const True) defaultProver) closedTheory2
     closedTheory2 = map (\t -> closeTheoryWithMaude sig t False False) modifiedTheory2 -- no AutoSources
-    modifiedTheory2 = map (\s -> (addRules (newRules s) . addLemmas (newLemmas s) . addRestrictions [newRestriction0]) emptyThy) setD
+    modifiedTheory2 = map (\s -> (addRules (newRules s) . addLemmas (newLemmas s) . addRestrictions [newRestriction0,newRestrictionLeaf]) emptyThy) setD
  
     tabTheory (th1:thq) = render (prettyTheory prettySignaturePure prettyOpenRuleCache{-WithLimitAndNDC-} prettyOpenProtoRule prettyProof prettyTranslationElement th1) ++ " \n\n " ++ tabTheory thq
     tabTheory [] = ""
@@ -299,6 +299,7 @@ deductionCheck ocLimit satLimit sig intrR fact terms =
     pre = freesToFresh . varFresh
     co = map (outFact . msgToFreshTerms) . concatMap factTerms
     a s = [protoFact Linear "Generated_0" (map (msgToFreshTerms . lvarToLnterm) (varD s)),factOnlyOnce]
+          ++ nub (map (factLeaf . msgToFreshTerms) (concatMap factTerms s)) -- every message handed to the adversary is a leaf of the derivation
     aLemma s = [protoFact Linear "Generated_0" (map lvarToLnterm (varD s))]
 
     newLemmas s = [Lemma "Deduction" "Deduction" False AllTraces f (Just f) [] (unproven ())]
@@ -320,6 +321,19 @@ deductionCheck ocLimit satLimit sig intrR fact terms =
     newRestriction2 = Restriction "OnlyOnceD" f (Just f)
      where
       f = forAllFormula (factAndD "i" .&&. factAndD "j" .&&. factAndD "k" .==>. factEq "i" "j" .||. factEq "i" "k" .||. factEq "j" "k" )
+
+    -- The derivation found here replaces a chain in a normal dependency graph in which its
+    -- leaves (the messages sent by Out0) were derived by rules this check does not see. A
+    -- deconstruction rule applied to a leaf follows the rule that derived the leaf, so a rule
+    -- that 'forbiddenEdge' can reject after another rule (see 'boundToOne') is not applied to a leaf.
+    newRestrictionLeaf :: Restriction
+    newRestrictionLeaf = Restriction "NdcLeaf" f (Just f)
+      where
+        f = forAllFormula (Ato (Action (node "i") (factUse m)) .&&. Ato (Action (node "j") (factLeaf m)) .==>. lfalse)
+        m = LIT (Var (Free (LVar "m" LSortMsg 0)))
+        node x = LIT (Var (Free (LVar x LSortNode 0)))
+    factLeaf t = protoFact Linear "NdcLeaf" [t]
+    factUse t = protoFact Linear "NdcUse" [t]
 
     defaultProver = replaceSorryProver $ runAutoProver (AutoProver Nothing Nothing Nothing CutDFS False)
 
@@ -373,10 +387,22 @@ chainedRulesDeductionTest ocLimit satLimit sig intrR instSigma inst1Sigma = aux 
     factOnlyOnce = protoFact Linear "OnlyOnceD" []
 
     -- intruder rules but with all deconstruction rules for the given AC symbol limited to one application for deduction checks
-    intrRmodified = map boundToOne intrR
+    intrRmodified = map (\rule -> markUse rule (boundToOne rule)) intrR
+
+    -- the same function symbol, whatever NDC state each copy carries
+    isChecked rule = ((==) `on` (fmap (setNDC NotNDC) . getDestrRuleFunction)) rule instSigma
+
+    -- A deconstruction rule of another function that 'forbiddenEdge' can reject after some rule (a rule of an NDC function,
+    -- a rule with a bound on its consecutive applications, an exponentiation or pairing rule) announces the message it
+    -- deconstructs, for the restriction NdcLeaf of 'deductionCheck'. The rules of the checked function are exempt: a chain
+    -- they form with the rule that derived a leaf is again a chain of the checked function alone.
+    markUse rule@(Rule (DestrRule name i _ _ (f:_)) ((Fact KDFact _ [t]):_) _ _ _) (Rule info premis concs acts nvs)
+        | not (isChecked rule) && (isNDCFunSym f || i >= 1 || any (`BC.isSuffixOf` name) [expSymString, pmultSymString, emapSymString])
+                                                      = Rule info premis concs (acts ++ [protoFact Linear "NdcUse" [t]]) nvs
+    markUse _ rule                                    = rule
 
     boundToOne rule@(Rule (DestrRule name i subterm constant funs) premis concs acts nvs)
-        | getDestrRuleFunction rule == getDestrRuleFunction instSigma   = Rule (DestrRule name i subterm constant (mapHead (setNDC IsNDC) funs)) premis concs (acts ++ [factOnlyOnce]) nvs -- for the rule instance we want to check, we add the factOnlyOnce to the actions to ensure that it is only applied once
+        | isChecked rule                                                = Rule (DestrRule name i subterm constant (mapHead (setNDC IsNDC) funs)) premis concs (acts ++ [factOnlyOnce]) nvs -- for the rule instance we want to check, we add the factOnlyOnce to the actions to ensure that it is only applied once
     boundToOne rule@(Rule (DestrRule name _ _ _ _) _ _ _ _)
         | any (`BC.isSuffixOf` name) builtInDestrRuleInclPair = rule -- do not touch built-in deconstruction rules
     boundToOne (Rule (DestrRule name 0 subterm constant funs) premis concs acts nvs)
@@ -389,34 +415,70 @@ chainedRulesDeductionTest ocLimit satLimit sig intrR instSigma inst1Sigma = aux 
 -- | Apply no deconstruction chain check to a list of intruder rules. The first argument states
 --   whether the rules belong to the diff-mode intruder rules, whose NDC property is recorded
 --   separately in the signature.
+--
+--   The property is established jointly for all functions that get it: for each of them, every
+--   chain of two of its rules can be replaced by a derivation that uses no chain of any of them
+--   or of a declared function. The groups are checked in order, each with the functions accepted
+--   before it. A function whose check ran with fewer functions than were accepted in the end is
+--   checked again and may lose the property, until every check covers the final set. The set
+--   only shrinks in this phase.
 applyNDCcheck :: Bool -> Integer -> Integer -> SignatureWithMaude -> OpenRuleCache -> [[IntrRuleAC]] -> (SignatureWithMaude, OpenRuleCache)
-applyNDCcheck forDiff ocLimit satLimit sig intrR (t1:tq)  =
-    if checkChainReductionIter ruleTuples == (True, False)
-      then trace ("Function " ++ showFunSymName f ++ " has the NDC property" ++ modeSuffix ++ ".") (setNDCinSig' sig' f, map setNDCToTrue t1 ++ intrR')
-      else trace ("Function " ++ showFunSymName f ++ " does not have the NDC property" ++ modeSuffix ++ ".") (sig', t1 ++ intrR')
+applyNDCcheck forDiff ocLimit satLimit sig intrR groups = foldr result (sig, []) groups
   where
-    f = fromJust (getDestrRuleFunction $ head t1)
-    (sig', intrR') = applyNDCcheck forDiff ocLimit satLimit sig intrR tq
+    result t1 ~(sig', intrR')
+      | f `elem` tagged = trace ("Function " ++ showFunSymName f ++ " has the NDC property" ++ modeSuffix ++ ".") (setNDCinSig' sig' f, map setNDCToTrue t1 ++ intrR')
+      | otherwise       = trace ("Function " ++ showFunSymName f ++ " does not have the NDC property" ++ modeSuffix ++ ".") (sig', t1 ++ intrR')
+      where f = groupFun t1
+
+    groupFun t1 = fromJust (getDestrRuleFunction $ head t1)
     modeSuffix = if forDiff then " in diff mode" else ""
     setNDCinSig' s fs = joinNDCinSigWMaude s fs (if forDiff then IsNDCDiff else IsNDC)
-    ruleTuples = [(x,y) | x <- t1, y <- t1]
-    checkChainReductionIter = foldr g (True, True)
+
+    -- Remember which symbols were restricted when each group passed.
+    check tags groupRules
+      | checkChainReductionIter tags groupRules == (True, False) = Just tags
+      | otherwise = Nothing
+
+    initialCheck tags groupRules = (fromMaybe tags verdict, (groupRules, verdict))
+      where
+        verdict = check (groupFun groupRules : tags) groupRules
+
+    accepted verdicts = [ groupFun rules | (rules, Just _) <- verdicts ]
+    (_, initialVerdicts) = mapAccumL initialCheck [] groups
+    tagged = recheck initialVerdicts
+
+    recheck verdicts = case break stale verdicts of
+        (done, (rules, _):rest) -> recheck (done ++ (rules, check tags rules) : rest)
+        _                       -> tags
+      where
+        tags = accepted verdicts
+        stale (_, Just checkedWith) = not (all (`elem` checkedWith) tags)
+        stale _                     = False
+
+    -- The rules a replacement is searched in: the head function of every rule of the given
+    -- functions and of the declared functions is NDC, so the search forbids their chains.
+    withTags tags = map tag intrR
+      where
+        tag (Rule (DestrRule name i subterm constant funs@(f:_)) prems concs acts nvs)
+          | f `elem` tags || (forDiff && isNDCDiffFunSym f) = Rule (DestrRule name i subterm constant (mapHead (addNDC IsNDC) funs)) prems concs acts nvs
+        tag r = r
+
+    checkChainReductionIter tags t1 = foldr g (True, True) [(x,y) | x <- t1, y <- t1]
       where
         g (x,y) (resSoFar, allNotChainable) = 
-          case ndcCheck ocLimit satLimit sig intrR x y of
-            Just result -> (resSoFar && result, False)
+          case ndcCheck ocLimit satLimit sig (withTags tags) x y of
+            Just result' -> (resSoFar && result', False)
             Nothing -> (resSoFar, allNotChainable)
 
     setNDCToTrue (Rule (DestrRule name i subterm constant funs) prems concs acts nvs) = Rule (DestrRule name i subterm constant (mapHead (addNDC (if forDiff then IsNDCDiff else IsNDC)) funs)) prems concs acts nvs
     setNDCToTrue r = r
-applyNDCcheck _ _ _ sig _ [] = (sig, [])
 
 -- | Pretty print the result of chain reduction checks. The first argument states whether the
 --   rules belong to the diff-mode intruder rules.
 prettyNDCcheck :: Bool -> Integer -> Integer -> SignatureWithMaude -> String -> OpenRuleCache -> (SignatureWithMaude, OpenRuleCache)
 prettyNDCcheck forDiff ocLimit satLimit sig name initRules = unsafePerformIO $ do
   let (builtInOrConstrOrNDC, nonBuiltInDestr) = partition (\x -> isBuiltInIntruderRule x || isConstrRule x || isJust (if forDiff then isNDCDiffRule x else isNDCRule x)) initRules
-  -- for the no deconstruction check we group deconstruction rules of the same function together based on the rule function, as the NDC property is a property of the function and not of the individual rules. We then apply the NDC check to each group of rules separately, as the NDC property is a property of the function and not of the individual rules. This also allows us to parallelize the NDC check for different functions.
+  -- Group each symbol's deconstruction rules before checking the groups jointly.
   let t' = groupBy ((==) `on` getDestrRuleFunction) $ sortOn getDestrRuleFunction nonBuiltInDestr
   let (subtermRules, t) = partition (all isSubtermRule) t' -- we only check the NDC property for deconstruction rules that are not subterm rules
   traceM ("[Theory " ++ name ++ "] No Deconstruction Chain checks " ++ (if forDiff then "for diff mode " else "") ++ "started")

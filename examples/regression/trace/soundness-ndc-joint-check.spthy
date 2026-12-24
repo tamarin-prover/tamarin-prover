@@ -1,0 +1,28 @@
+theory SoundnessNdcJointCheck
+begin
+
+// Every way from S(~s) to D(~s) applies one of f, g, h twice in a row, for
+// example g(g(S(~s))) = N6(~s) and h(N6(~s)) = D(~s). Each such pair can be
+// replaced by rules of the other two symbols, but the replacement then
+// follows or precedes a rule of its own symbol. So the three symbols do not
+// have the NDC property together, although each has it when the other two
+// are unrestricted.
+functions: S/1, N1/1, N2/1, N3/1, N4/1, N5/1, N6/1, D/1, f/1, g/1, h/1
+equations [convergent]:
+    f(S(x)) = N1(x), f(N1(x)) = N2(x), g(N2(x)) = D(x),
+    h(S(x)) = N3(x), g(N3(x)) = N2(x), h(N3(x)) = N4(x), f(N4(x)) = D(x),
+    g(S(x)) = N5(x), f(N5(x)) = N4(x), g(N5(x)) = N6(x), h(N6(x)) = D(x),
+    h(N1(x)) = N6(x)
+
+rule R:
+  [ Fr(~s) ]
+  --[ Sec(D(~s)) ]->
+  [ Out(S(~s)) ]
+
+lemma secret: all-traces
+  "All s #i #j. Sec(s)@i & K(s)@j ==> F"
+
+lemma attack: exists-trace
+  "Ex s #i #j. Sec(s)@i & K(s)@j"
+
+end
