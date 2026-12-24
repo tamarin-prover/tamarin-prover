@@ -75,8 +75,7 @@ import Theory.Tools.IntruderRules
     specialIntruderRules,
     subtermConstructorRules,
     xorIntruderRules,
-    destructionRulesAC,
-    destructionRulesNoEq
+    destructionRulesWithWarnings
   )
 import Theory.Tools.MessageDerivationChecks
 import Theory.Tools.Wellformedness
@@ -580,8 +579,9 @@ checkTranslatedTheory rejectUnsupported thyOpts sign thy = do
   when (rejectUnsupported && not (null fatalReport))
     (throwError $ UnsupportedInputError fatalReport)
 
-  deducThy0 <- bitraverse (\x -> return ((addMessageDeductionRuleVariants x) `runReader` (mh)))
-                          (\x -> return ((addMessageDeductionRuleVariantsDiff x) `runReader` (mh))) thy
+  let (deducThy0, acCuts) = case thy of
+        Left t  -> first Left  (traceDeductionRules t `runReader` mh)
+        Right t -> first Right (addMessageDeductionRuleVariantsDiff t `runReader` mh)
 
   deducThyAndSig <- bitraverse (liftIO . evaluate . force . (checkCloseIntrRule sign (theoryName thy))) (liftIO . evaluate . force . (checkCloseIntrRuleDiff sign (theoryName thy))) deducThy0
 
@@ -611,7 +611,22 @@ checkTranslatedTheory rejectUnsupported thyOpts sign thy = do
       traceM ("[Theory " ++ theoryName thy ++ "] Derivation checks ended")
       pure rep
 
-  let report = transReport ++ fromMaybe derivTimeoutMsg variableReport
+  let acCutReport = case acCuts of
+        [] -> []
+        cuts ->
+          [ ( underlineTopic "AC symbols in equations",
+              Pretty.vcat
+                [ Pretty.fsep . map Pretty.text . words $
+                    "The following rewrite rules contain a user-defined AC symbol nested inside another function application "
+                      ++ "on the left-hand side. Tamarin may miss attacks or other valid traces because its message deduction "
+                      ++ "rules are incomplete in these cases.",
+                  Pretty.text "",
+                  Pretty.nest 2 $ Pretty.vcat [ Pretty.hsep [prettyLNTerm l, Pretty.text "=", prettyLNTerm r] | (l, r) <- cuts ]
+                ]
+            )
+          ]
+
+  let report = transReport ++ acCutReport ++ fromMaybe derivTimeoutMsg variableReport
 
   pure (report, signWithMaude, deducThy)
   where
@@ -954,25 +969,24 @@ mkBpIntruderVariants msig =
 -- files for the variants of the message deduction rules for Diffie-Hellman
 -- exponentiation and Bilinear-Pairing.
 addMessageDeductionRuleVariants :: OpenTranslatedTheory -> WithMaude OpenTranslatedTheory
-addMessageDeductionRuleVariants thy0
-  | enableBP msig =
-      addIntruderVariants
-        [ mkDhIntruderVariants,
-          mkBpIntruderVariants
-        ]
-  | enableDH msig = addIntruderVariants [mkDhIntruderVariants]
-  | otherwise = thy
+addMessageDeductionRuleVariants = fmap fst . traceDeductionRules
+
+traceDeductionRules :: OpenTranslatedTheory -> WithMaude (OpenTranslatedTheory, [(LNTerm, LNTerm)])
+traceDeductionRules thy0 = do
+    hnd <- ask
+    (destructors, cuts) <- destructionRulesWithWarnings False (acUserFunSyms msig) (noEqFunSyms msig)
+    let rules = subtermConstructorRules False hnd msig ++ specialIntruderRules False
+             ++ (if enableMSet msig then multisetIntruderRules else [])
+             ++ (if enableXor msig then xorIntruderRules else [])
+             ++ destructors
+        thy = addIntrRuleACsAfterTranslate rules thy0
+    pure (addVariants thy, cuts)
   where
-    msig = thy0._thySignature._sigMaudeInfo --get (sigpMaudeSig . thySignature) thy0
-    rules0 = reader $ \hnd -> subtermConstructorRules False hnd msig ++ specialIntruderRules False
-                   ++ (if enableMSet msig then multisetIntruderRules else [])
-                   ++ (if enableXor msig then xorIntruderRules else [])
-    rulesAC = (destructionRulesAC False (acUserFunSyms msig))
-    rulesNoEq = (destructionRulesNoEq False (noEqFunSyms msig))
-    rulesACNoEq = liftA2 (++) rulesAC rulesNoEq
-    rules = liftA2 (++) rules0 rulesACNoEq
-    thy = rules >>= \x -> return (addIntrRuleACsAfterTranslate x thy0)
-    addIntruderVariants mkRuless = thy >>= \x -> return (addIntrRuleACsAfterTranslate (concatMap ($ msig) mkRuless) x)
+    msig = thy0._thySignature._sigMaudeInfo
+    addVariants
+      | enableBP msig = addIntrRuleACsAfterTranslate (mkDhIntruderVariants msig ++ mkBpIntruderVariants msig)
+      | enableDH msig = addIntrRuleACsAfterTranslate (mkDhIntruderVariants msig)
+      | otherwise = id
 
 -- FIX-ME : this function exists only for compilation of testParseFile in ParserTests.hs, it don't contain destruction rules for AC user defined function symbol nor subterm intruder rules
 addMessageDeductionRuleVariantsWithoutMaude :: OpenTranslatedTheory -> OpenTranslatedTheory
@@ -992,29 +1006,24 @@ addMessageDeductionRuleVariantsWithoutMaude thy0
 -- | Add the variants of the message deduction rule. Uses the cached version
 -- of the @"intruder_variants_dh.spthy"@ file for the variants of the message
 -- deduction rules for Diffie-Hellman exponentiation.
-addMessageDeductionRuleVariantsDiff :: OpenDiffTheory -> WithMaude OpenDiffTheory
-addMessageDeductionRuleVariantsDiff thy0
-  | enableBP msig =
-      addIntruderVariantsDiff
-        [ mkDhIntruderVariants,
-          mkBpIntruderVariants
-        ]
-  | enableDH msig = addIntruderVariantsDiff [mkDhIntruderVariants]
-  | otherwise = thy >>= \x -> return (addIntrRuleLabels x)
+addMessageDeductionRuleVariantsDiff :: OpenDiffTheory -> WithMaude (OpenDiffTheory, [(LNTerm, LNTerm)])
+addMessageDeductionRuleVariantsDiff thy0 = do
+    (traceRules, cuts) <- rules False
+    (diffRules, _) <- rules True
+    let thy = addIntrRuleACsDiffBoth traceRules (addIntrRuleACsDiffBothDiff diffRules thy0)
+    pure (addIntrRuleLabels (addVariants thy), cuts)
   where
     msig = thy0._diffThySignature._sigMaudeInfo
-    rules0 diff' = reader $ \hnd -> subtermConstructorRules diff' hnd msig
-        ++ specialIntruderRules diff'
-        ++ (if enableNat msig then natIntruderRules else [])
-        ++ (if enableMSet msig then multisetIntruderRules else [])
-        ++ (if enableXor msig then xorIntruderRules else [])
-    rulesAC diff' = (destructionRulesAC diff' (acUserFunSyms msig))
-    rulesNoEq diff' =  (destructionRulesNoEq diff' (noEqFunSyms msig))
-    rulesACNoEq diff' = liftA2 (++) (rulesAC diff') (rulesNoEq diff')
-    rules diff' = liftA2 (++) (rules0 diff') (rulesACNoEq diff')
-    bothDiffTh = rules True >>= \x -> return (addIntrRuleACsDiffBothDiff x thy0)
-    thy = rules False >>= (\x -> (bothDiffTh >>= (return . addIntrRuleACsDiffBoth x)))
-    addIntruderVariantsDiff mkRuless = thy >>= (\x -> return
-      (addIntrRuleLabels $
-        addIntrRuleACsDiffBothDiff (concatMap ($ msig) mkRuless)
-        (addIntrRuleACsDiffBoth (concatMap ($ msig) mkRuless) x)))
+    rules diff = do
+      hnd <- ask
+      (destructors, cuts) <- destructionRulesWithWarnings diff (acUserFunSyms msig) (noEqFunSyms msig)
+      let base = subtermConstructorRules diff hnd msig ++ specialIntruderRules diff
+              ++ (if enableNat msig then natIntruderRules else [])
+              ++ (if enableMSet msig then multisetIntruderRules else [])
+              ++ (if enableXor msig then xorIntruderRules else [])
+      pure (base ++ destructors, cuts)
+    addVariants
+      | enableBP msig = addBoth (mkDhIntruderVariants msig ++ mkBpIntruderVariants msig)
+      | enableDH msig = addBoth (mkDhIntruderVariants msig)
+      | otherwise = id
+    addBoth rs = addIntrRuleACsDiffBothDiff rs . addIntrRuleACsDiffBoth rs

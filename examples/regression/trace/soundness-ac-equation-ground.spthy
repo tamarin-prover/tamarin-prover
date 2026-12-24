@@ -1,0 +1,22 @@
+theory SoundnessAcEquationGround
+begin
+
+// Both results are ground. In the second equation the private symbol
+// on the left occurs outside the sum, and the result is itself private AC.
+functions: chk/2, recover/2, f/2 [AC], t/1 [private], k/0 [private],
+           g/2 [AC, private], c/0
+equations: chk(f(t(x),y),x) = k,
+           recover(f(x,y),t(x)) = g(c,c)
+
+rule R:
+  [ Fr(~a), Fr(~b), Fr(~u), Fr(~v) ]
+  --[ Sec(k), Sec(g(c,c)) ]->
+  [ Out(f(t(~a),~b)), Out(~a),
+    Out(f(~a,~b)), Out(f(~u,~v)), Out(t(f(~a,~u))) ]
+
+// Apply chk to the first two outputs. For recover, combine the next two
+// outputs and match x with f(~a,~u) using the last output.
+lemma secret: all-traces
+  "All s #i #j. Sec(s)@i & K(s)@j ==> F"
+
+end

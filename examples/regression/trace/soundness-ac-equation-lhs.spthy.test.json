@@ -1,0 +1,16 @@
+{
+  "tests": [
+    {
+      "name": "ac-symbol-below-lhs-top",
+      "args": [
+        "--prove",
+        "--quit-on-warning"
+      ],
+      "exit_code": 1,
+      "contains": [
+        "AC symbols in equations\n=======================",
+        "chk("
+      ]
+    }
+  ]
+}
